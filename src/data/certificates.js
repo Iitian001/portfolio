@@ -8,8 +8,6 @@
 // `url` is the public credential page. Entries without one render no Verify
 // link rather than a link that opens a blank tab — and are left out of the
 // structured data, since an unverifiable credential is not worth asserting.
-//
-// `color` picks one of the four marker colours in sketchbook.css.
 export const certificates = [
   {
     title: 'Data Analytics Foundations',
@@ -18,7 +16,6 @@ export const certificates = [
     width: 1024,
     height: 768,
     url: 'https://learn.deeplearning.ai/certificates/2272a4ee-5c3e-4b27-95fd-b7bd70b0bd27',
-    color: 'blue',
   },
   {
     title: 'Fast Prototyping of GenAI Apps',
@@ -27,7 +24,6 @@ export const certificates = [
     width: 1024,
     height: 768,
     url: 'https://learn.deeplearning.ai/certificates/907381d1-8616-4b35-9eac-d588876d0d19',
-    color: 'red',
   },
   {
     title: 'AI Engineer for Data Scientists',
@@ -35,7 +31,6 @@ export const certificates = [
     image: '/certificates/cert3.webp',
     width: 1719,
     height: 988,
-    color: 'green',
   },
   {
     title: 'Data Engineer',
@@ -43,7 +38,6 @@ export const certificates = [
     image: '/certificates/cert4.webp',
     width: 1719,
     height: 988,
-    color: 'green',
   },
   {
     title: 'Machine Learning',
@@ -51,7 +45,6 @@ export const certificates = [
     image: '/certificates/cert5.webp',
     width: 1650,
     height: 1275,
-    color: 'blue',
   },
 ];
 

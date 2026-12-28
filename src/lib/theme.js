@@ -1,5 +1,5 @@
 // Theme state. The CSS does the actual work: every colour token in
-// sketchbook.css is declared with light-dark(), so switching theme comes down to
+// matchbox.css is declared with light-dark(), so switching theme comes down to
 // changing the `color-scheme` that those tokens resolve against. `data-theme` on
 // <html> is the only handle this module needs to touch.
 //
@@ -9,8 +9,11 @@
 
 const STORAGE_KEY = 'theme';
 
-/** Matches the --paper token for each theme, for the browser UI chrome. */
-const THEME_COLOUR = { light: '#faf8f5', dark: '#14120f' };
+/** Fired on window after every toggle. */
+export const THEME_EVENT = 'themechange';
+
+/** Matches the --ground token for each theme, for the browser UI chrome. */
+const THEME_COLOUR = { light: '#086463', dark: '#061f22' };
 
 /** localStorage throws outright in some privacy modes, so every access is guarded. */
 const safeStorage = {
@@ -75,6 +78,9 @@ export const toggleTheme = () => {
   const next = activeTheme() === 'dark' ? 'light' : 'dark';
   safeStorage.set(next);
   applyTheme(next);
+  // Two controls show this state (the header and the match in the hero), so the
+  // one that was not clicked has to hear about it.
+  window.dispatchEvent(new Event(THEME_EVENT));
   return next;
 };
 

@@ -11,6 +11,7 @@
 // would keep passing after someone edited the deployed one.
 import { describe, it, expect } from 'vitest';
 import config from '../vercel.json';
+import { getProject } from '../src/data/projects';
 import { sitemapRoutes } from '../src/lib/sitemap';
 
 const spaRewrite = config.rewrites.find((rule) => rule.destination === '/index.html');
@@ -50,12 +51,22 @@ describe('vercel.json SPA rewrite', () => {
     '/sitemap.xml',
     '/assets/index-B92_42ZL.js',
     '/assets/index-RCmFcohA.css',
-    '/fonts/caveat-latin.woff2',
-    '/fonts/kalam-400-latin.woff2',
-    '/projects/bloom-chat.webp',
+    '/fonts/rozha-one-400-latin.woff2',
+    '/fonts/hind-400-latin.woff2',
+    '/projects/artbloom.webp',
     '/sketch-avatar.webp',
   ])('leaves %s to the filesystem', (path) => {
     expect(rewrites(path)).toBe(false);
+  });
+});
+
+describe('vercel.json redirects', () => {
+  // Projects that left the site were indexed and shared. Their old addresses go
+  // somewhere useful, and must never shadow a project that exists.
+  it.each(['bloom-chat', 'n8n', 'shreyash-code', 'autogpt'])('sends /project/%s somewhere', (id) => {
+    const rule = config.redirects.find(({ source }) => source === `/project/${id}`);
+    expect(rule?.destination).toMatch(/^\/(projects|#open-source)$/);
+    expect(getProject(id)).toBeUndefined();
   });
 });
 

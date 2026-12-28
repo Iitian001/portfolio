@@ -1,4 +1,5 @@
-// The skills board: real rigid-body physics on real DOM text.
+// The skills board: real rigid-body physics on real DOM text. The "notes" below
+// are the matchsticks; they were sticky notes when these numbers were measured.
 //
 // Deliberately framework-free and Matter-injected rather than imported. The
 // caller owns the `import('matter-js')`, which is what keeps 25 kB out of the

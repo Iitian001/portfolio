@@ -6,7 +6,7 @@ import { motionEnabled, revealObserverOptions } from '../lib/motion';
  *
  * Renders the element you ask for via `as` rather than wrapping it in an extra
  * div, so a grid item can reveal itself without a spare box changing the
- * layout — e.g. <Reveal as="article" className="sketch-cert-card">.
+ * layout — e.g. <Reveal as="article" className="mb-cert-card">.
  *
  * `delay` staggers siblings. It is applied as a CSS custom property so the
  * animation stays entirely in the stylesheet.
@@ -39,7 +39,7 @@ const Reveal = ({ as: Tag = 'div', delay = 0, className, style, children, ...res
   return (
     <Tag
       ref={ref}
-      className={['sketch-reveal', shown ? 'is-shown' : null, className].filter(Boolean).join(' ')}
+      className={['mb-reveal', shown ? 'is-shown' : null, className].filter(Boolean).join(' ')}
       style={delay ? { ...style, '--reveal-delay': `${delay}ms` } : style}
       {...rest}
     >

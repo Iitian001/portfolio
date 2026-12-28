@@ -51,7 +51,7 @@ const DEG = 180 / Math.PI;
  */
 const makeBoard = (reads = []) => {
   const board = document.createElement('div');
-  board.className = 'sketch-skills-grid';
+  board.className = 'mb-skills-grid';
   const note = (prop) =>
     reads.push({
       prop,
@@ -74,7 +74,7 @@ const makeBoard = (reads = []) => {
 
   const notes = SEATS.map((seat) => {
     const el = document.createElement('span');
-    el.className = 'sketch-pill';
+    el.className = 'mb-pill';
     for (const [prop, value] of [
       ['offsetLeft', seat.x],
       ['offsetTop', seat.y],
@@ -216,7 +216,7 @@ describe('taking the grid over', () => {
   it('takes the notes out of the flow through the class, not nine inline writes', () => {
     // Not a URL relative to import.meta.url: this file runs in jsdom, where that
     // is an http:// document URL rather than a file path.
-    const sheet = readFileSync(join(process.cwd(), 'src', 'styles', 'sketchbook.css'), 'utf8');
+    const sheet = readFileSync(join(process.cwd(), 'src', 'styles', 'matchbox.css'), 'utf8');
     const ruleFor = (selector) => {
       const at = sheet.indexOf(`${selector} {`);
       expect(at).toBeGreaterThan(-1);
@@ -228,7 +228,7 @@ describe('taking the grid over', () => {
     // on `is-physical`, which is added before it. jsdom applies no stylesheets, so
     // no amount of DOM assertion can catch these two being merged; only reading
     // the file can.
-    const lifted = ruleFor('.sketch-skills-grid.is-lifted .sketch-pill');
+    const lifted = ruleFor('.mb-skills-grid.is-lifted .mb-pill');
     expect(lifted).toMatch(/position:\s*absolute/);
     expect(lifted).toMatch(/margin:\s*0/);
     // And the note must not re-wrap. `offsetWidth` is an integer, so a note laid
@@ -237,12 +237,12 @@ describe('taking the grid over', () => {
     // bodies stayed 59px. jsdom cannot wrap text, so the file is the only witness.
     expect(lifted).toMatch(/white-space:\s*nowrap/);
 
-    const physical = ruleFor('.sketch-skills-grid.is-physical .sketch-pill');
+    const physical = ruleFor('.mb-skills-grid.is-physical .mb-pill');
     expect(physical).not.toMatch(/position:\s*absolute/);
     expect(physical).not.toMatch(/margin:/);
 
     // The board has to be the positioning context those coordinates belong to.
-    expect(ruleFor('.sketch-skills-grid.is-physical')).toMatch(/position:\s*relative/);
+    expect(ruleFor('.mb-skills-grid.is-physical')).toMatch(/position:\s*relative/);
   });
 
   it('uses two constraints per note, not one', () => {
@@ -429,7 +429,7 @@ describe('handing the grid back', () => {
       // Back in the flex row it came from, so a resize can re-measure the newly
       // wrapped grid and hand it over again from scratch.
       expect(el.getAttribute('style')).toBe('');
-      expect(el.className).toBe('sketch-pill');
+      expect(el.className).toBe('mb-pill');
     }
   });
 

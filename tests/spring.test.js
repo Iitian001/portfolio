@@ -129,7 +129,7 @@ describe('the committed stylesheet', () => {
   });
 
   it('has no spring the site never asks for', () => {
-    const sheet = readFileSync(new URL('../src/styles/sketchbook.css', import.meta.url), 'utf8');
+    const sheet = readFileSync(new URL('../src/styles/matchbox.css', import.meta.url), 'utf8');
     for (const name of Object.keys(SPRINGS)) {
       expect(sheet).toContain(`var(--spring-${name},`);
       expect(sheet).toContain(`var(--spring-${name}-ms,`);

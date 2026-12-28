@@ -16,6 +16,26 @@
       ],
       "destination": "https://shreyashmishra.in/$1",
       "permanent": true
+    },
+    {
+      "source": "/project/autogpt",
+      "destination": "/#open-source",
+      "permanent": false
+    },
+    {
+      "source": "/project/bloom-chat",
+      "destination": "/projects",
+      "permanent": false
+    },
+    {
+      "source": "/project/n8n",
+      "destination": "/projects",
+      "permanent": false
+    },
+    {
+      "source": "/project/shreyash-code",
+      "destination": "/projects",
+      "permanent": false
     }
   ],
   "headers": [

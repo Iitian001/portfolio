@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
+import { site } from '../data/site';
 
 // Nav entries. `match` decides when the entry is the current section, so the
 // active state is derived from the URL instead of hardcoded per page.
 const links = [
   { label: 'Home', to: '/', match: (p) => p === '/' },
-  { label: 'Certificates', to: '/certificates', match: (p) => p.startsWith('/certificates') },
   { label: 'Work', to: '/projects', match: (p) => p.startsWith('/projects') || p.startsWith('/project/') },
+  { label: 'Open source', to: '/#open-source', match: () => false },
+  { label: 'Certificates', to: '/certificates', match: (p) => p.startsWith('/certificates') },
   { label: 'Contact', to: '/#contact', match: () => false },
 ];
 
@@ -16,10 +18,6 @@ const NAV_ID = 'site-nav';
 
 /**
  * Site header, with a collapsing nav below 900px.
- *
- * Until now the narrow layout only stacked the header and shrank the type, which
- * left four links wrapping under the logo and pushed the hero most of a screen
- * down on a phone. The panel below replaces that.
  *
  * The nav element itself is always rendered rather than mounted on open: it is
  * the only navigation landmark on the page, and a crawler or a screen reader
@@ -64,14 +62,14 @@ const SiteHeader = () => {
   }, [open]);
 
   return (
-    <header className="sketch-header sketch-enter">
-      <Link to="/" className="sketch-logo">Portfolio.</Link>
+    <header className="mb-header">
+      <Link to="/" className="mb-logo">{site.name}</Link>
 
-      <div className="sketch-header-actions">
+      <div className="mb-header-actions">
         <nav
           id={NAV_ID}
           ref={navRef}
-          className={open ? 'sketch-nav is-open' : 'sketch-nav'}
+          className={open ? 'mb-nav is-open' : 'mb-nav'}
           aria-label="Main navigation"
         >
           {links.map(({ label, to, match }) => {
@@ -80,7 +78,7 @@ const SiteHeader = () => {
               <Link
                 key={label}
                 to={to}
-                className={active ? 'sketch-nav-active' : undefined}
+                className={active ? 'mb-nav-active' : undefined}
                 aria-current={active ? 'page' : undefined}
               >
                 {label}
@@ -94,7 +92,7 @@ const SiteHeader = () => {
         <button
           type="button"
           ref={buttonRef}
-          className="sketch-menu-btn"
+          className="mb-menu-btn"
           aria-expanded={open}
           aria-controls={NAV_ID}
           aria-label={open ? 'Close menu' : 'Open menu'}

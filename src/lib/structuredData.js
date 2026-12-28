@@ -72,11 +72,12 @@ export const projectSchema = (project) => ({
   name: project.title,
   description: project.desc,
   url: absolute(`/project/${project.id}`),
-  image: absolute(project.image),
+  ...(project.image && { image: absolute(project.image) }),
   // The live site or repository. Kept as sameAs rather than url so the canonical
   // page for this work stays the detail page on this site.
-  sameAs: [project.link],
-  keywords: (project.stack ?? [project.tech]).join(', '),
+  // Left out entirely for work with nothing public to point at.
+  ...(project.link && { sameAs: [project.link, project.source].filter(Boolean) }),
+  keywords: project.stack.join(', '),
   author: { '@id': PERSON_ID },
   isPartOf: { '@id': SITE_ID },
 });

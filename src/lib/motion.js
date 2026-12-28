@@ -1,6 +1,6 @@
 // Reveal-on-scroll is strictly progressive enhancement.
 //
-// The base stylesheet leaves every .sketch-reveal element fully visible. The
+// The base stylesheet leaves every .mb-reveal element fully visible. The
 // `js-reveal` class on <html> is the *only* thing that opts a visitor into the
 // hidden-then-animate start state, and it is added from JavaScript after the
 // checks below. So a crawler, a browser without IntersectionObserver, or anyone

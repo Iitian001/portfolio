@@ -43,7 +43,7 @@ const themeColour = () =>
 beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.theme;
-  document.head.innerHTML = '<meta name="theme-color" content="#faf8f5">';
+  document.head.innerHTML = '<meta name="theme-color" content="#086463">';
 });
 
 afterEach(() => {
@@ -95,7 +95,7 @@ describe('applyTheme', () => {
     fakeMedia(false);
     applyTheme('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(themeColour()).toBe('#14120f');
+    expect(themeColour()).toBe('#061f22');
   });
 
   // Removing the attribute is what hands control back to the OS: without it the
@@ -107,7 +107,7 @@ describe('applyTheme', () => {
     expect('theme' in document.documentElement.dataset).toBe(false);
     // The meta tag has no "follow the system" value, so it takes whatever that
     // currently resolves to.
-    expect(themeColour()).toBe('#14120f');
+    expect(themeColour()).toBe('#061f22');
   });
 
   it('does not throw when the meta tag is missing', () => {
@@ -136,7 +136,7 @@ describe('toggleTheme', () => {
     fakeMedia(false);
     toggleTheme();
     expect(toggleTheme()).toBe('light');
-    expect(themeColour()).toBe('#faf8f5');
+    expect(themeColour()).toBe('#086463');
   });
 });
 

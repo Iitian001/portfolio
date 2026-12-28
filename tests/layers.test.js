@@ -4,12 +4,12 @@
 // The collapsed nav panel was painted *behind* the hero title on a phone: the
 // header was `position: relative` with z-index auto, so it never established a
 // stacking context, and the panel's own z-index competed in the root stacking
-// context against every element in <main> — where .sketch-title, promoted to a
+// context against every element in <main> — where the title, promoted to a
 // compositing layer by its entrance animation, beat it. Raising the panel's
 // z-index changed nothing; the header had to win as a unit.
 //
 // jsdom has no layout, so nothing can assert the *rendered* order. What is
-// asserted is the invariant that the fix rests on: each of these four layers
+// asserted is the invariant that the fix rests on: each of these three layers
 // declares a z-index, and they are ordered. The values are read from the CSS
 // rather than duplicated here, so this fails when someone edits the stylesheet
 // and not when someone edits this file.
@@ -17,7 +17,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const css = readFileSync(join(process.cwd(), 'src', 'styles', 'sketchbook.css'), 'utf8');
+const css = readFileSync(join(process.cwd(), 'src', 'styles', 'matchbox.css'), 'utf8');
 
 /**
  * The z-index declared in one rule block.
@@ -25,7 +25,7 @@ const css = readFileSync(join(process.cwd(), 'src', 'styles', 'sketchbook.css'),
  * Brace-counting rather than a CSS parser: every rule here is flat, and a
  * dependency-free reader is worth more than generality this file will never use.
  *
- * @param {string} selector e.g. '.sketch-header'
+ * @param {string} selector e.g. '.mb-header'
  * @param {number} [indent] leading spaces, so a rule inside a media query can be
  *   told apart from a same-named rule at the top level
  */
@@ -40,10 +40,9 @@ const layerOf = (selector, indent = 0) => {
 
 describe('stacking order', () => {
   // Named so a failure says which pair inverted, not just that a number moved.
-  const header = () => layerOf('.sketch-header');
-  const skipLink = () => layerOf('.sketch-skip-link');
-  const progress = () => layerOf('.sketch-progress');
-  const lightbox = () => layerOf('.sketch-lightbox');
+  const header = () => layerOf('.mb-header');
+  const skipLink = () => layerOf('.mb-skip-link');
+  const lightbox = () => layerOf('.mb-lightbox');
 
   // The whole point of the fix: an integer z-index on a positioned element is
   // what makes the header a stacking context, so the panel inside it cannot be
@@ -51,7 +50,7 @@ describe('stacking order', () => {
   it('gives the header a stacking context of its own', () => {
     expect(Number.isInteger(header())).toBe(true);
     expect(header()).toBeGreaterThan(0);
-    expect(/\n\.sketch-header \{[^}]*position:\s*relative/.test(css)).toBe(true);
+    expect(/\n\.mb-header \{[^}]*position:\s*relative/.test(css)).toBe(true);
   });
 
   // A focused skip link sits over the header's top-left corner, where the logo
@@ -61,17 +60,13 @@ describe('stacking order', () => {
     expect(skipLink()).toBeGreaterThan(header());
   });
 
-  it('keeps the scroll progress bar above both', () => {
-    expect(progress()).toBeGreaterThan(skipLink());
-  });
-
   // A modal that anything can cover is not a modal.
   it('puts the lightbox on top', () => {
-    expect(lightbox()).toBeGreaterThan(progress());
+    expect(lightbox()).toBeGreaterThan(skipLink());
   });
 
   it('is strictly ordered, with no two layers sharing a value', () => {
-    const ladder = [header(), skipLink(), progress(), lightbox()];
+    const ladder = [header(), skipLink(), lightbox()];
     expect(new Set(ladder).size).toBe(ladder.length);
     expect([...ladder].sort((a, b) => a - b)).toEqual(ladder);
   });
@@ -80,10 +75,10 @@ describe('stacking order', () => {
 describe('the collapsed nav panel', () => {
   // Indented: this is the rule inside the max-width media query, not the flex
   // row at the top level, which declares no z-index at all.
-  const panel = () => layerOf('.sketch-nav', 2);
+  const panel = () => layerOf('.mb-nav', 2);
 
   it('is positioned, so it overlays the page instead of pushing it down', () => {
-    const open = css.indexOf('\n  .sketch-nav {');
+    const open = css.indexOf('\n  .mb-nav {');
     const block = css.slice(open, css.indexOf('\n  }', open));
     expect(block).toMatch(/position:\s*absolute/);
     // Opaque background and a border: the hero is directly behind it.

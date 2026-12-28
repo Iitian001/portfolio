@@ -61,18 +61,18 @@ const Lightbox = ({ src, alt, caption, onClose, onPrev, onNext }) => {
 
   return (
     <div
-      className="sketch-lightbox"
+      className="mb-lightbox"
       role="dialog"
       aria-modal="true"
       aria-label={caption ? `${caption} — full size` : 'Image viewer'}
       onClick={onClose}
     >
       {/* Stop clicks inside the frame from reaching the backdrop handler. */}
-      <div className="sketch-lightbox-frame" onClick={(e) => e.stopPropagation()}>
+      <div className="mb-lightbox-frame" onClick={(e) => e.stopPropagation()}>
         <button
           type="button"
           ref={closeRef}
-          className="sketch-lightbox-close"
+          className="mb-lightbox-close"
           onClick={onClose}
           aria-label="Close viewer"
         >
@@ -82,7 +82,7 @@ const Lightbox = ({ src, alt, caption, onClose, onPrev, onNext }) => {
         {onPrev && (
           <button
             type="button"
-            className="sketch-lightbox-nav sketch-lightbox-nav--prev"
+            className="mb-lightbox-nav mb-lightbox-nav--prev"
             onClick={onPrev}
             aria-label="Previous certificate"
           >
@@ -90,12 +90,12 @@ const Lightbox = ({ src, alt, caption, onClose, onPrev, onNext }) => {
           </button>
         )}
 
-        <img src={src} alt={alt} className="sketch-lightbox-img" />
+        <img src={src} alt={alt} className="mb-lightbox-img" />
 
         {onNext && (
           <button
             type="button"
-            className="sketch-lightbox-nav sketch-lightbox-nav--next"
+            className="mb-lightbox-nav mb-lightbox-nav--next"
             onClick={onNext}
             aria-label="Next certificate"
           >
@@ -103,7 +103,7 @@ const Lightbox = ({ src, alt, caption, onClose, onPrev, onNext }) => {
           </button>
         )}
 
-        {caption && <p className="sketch-lightbox-caption">{caption}</p>}
+        {caption && <p className="mb-lightbox-caption">{caption}</p>}
       </div>
     </div>
   );

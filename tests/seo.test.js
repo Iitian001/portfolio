@@ -158,7 +158,9 @@ describe('project schemas', () => {
     // The canonical page for the work is the detail page here, not the live site,
     // so the outside link is sameAs and `url` stays on this domain.
     expect(schema.url).toBe(`${site.url}/project/${project.id}`);
-    expect(schema.sameAs).toEqual([project.link]);
+    // Nothing public to point at means no claim at all, not a dead URL.
+    if (project.link) expect(schema.sameAs).toEqual([project.link, project.source].filter(Boolean));
+    else expect(schema).not.toHaveProperty('sameAs');
     expect(schema.author['@id']).toBe(PERSON_ID);
     expect(schema.isPartOf['@id']).toBe(SITE_ID);
     expect(schema.keywords).toBeTruthy();

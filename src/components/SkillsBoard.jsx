@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Reveal from './Reveal';
-import { skills } from '../data/skills';
+import { skillGroups, skills } from '../data/skills';
 import { motionEnabled } from '../lib/motion';
 
 /**
@@ -110,7 +110,7 @@ const SkillsBoard = () => {
         handleRef.current = physics.startBoard({
           Matter,
           board,
-          notes: Array.from(board.querySelectorAll('.sketch-pill')),
+          notes: Array.from(board.querySelectorAll('.mb-pill')),
         });
         // The delay above may have outlived the section's time on screen.
         handleRef.current.setRunning(visible);
@@ -165,30 +165,40 @@ const SkillsBoard = () => {
 
   return (
     <>
-      <div className="sketch-skills-grid" ref={boardRef}>
+      <div className="mb-skills-tray">
+      <div className="mb-skills-grid" ref={boardRef}>
         {/* Each pill pops in on its own delay — see STAGGER_MS. */}
         {skills.map((skill, index) => (
           <Reveal
             as="span"
             key={skill.name}
-            className={`sketch-pill sketch-pill--${skill.color} sketch-reveal--pop`}
+            className={`mb-pill mb-pill--${skill.color} mb-reveal--pop`}
             delay={index * STAGGER_MS}
           >
             {skill.name}
           </Reveal>
         ))}
       </div>
+      </div>
+
+      <div className="mb-skills-foot">
+      <ul className="mb-skills-key" aria-label="Match head colours">
+        {skillGroups.map(({ color, name }) => (
+          <li key={color} className={`mb-pill--${color}`}>{name}</li>
+        ))}
+      </ul>
 
       {/* Rendered as soon as the pointer qualifies, not when the engine arrives,
           so its box is reserved before anything can shift. Invisible until then —
-          see .sketch-skills-shake, which also keeps it out of the tab order. */}
+          see .mb-skills-shake, which also keeps it out of the tab order. */}
       {draggable && (
-        <div className={`sketch-skills-shake${live ? ' is-live' : ''}`}>
+        <div className={`mb-skills-shake${live ? ' is-live' : ''}`}>
           <button type="button" onClick={() => handleRef.current?.shake()}>
-            Shake the board
+            Shake the box
           </button>
         </div>
       )}
+      </div>
     </>
   );
 };

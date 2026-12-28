@@ -7,8 +7,9 @@
 // the part that carries the behaviour to assistive technology and to the keyboard:
 // aria-expanded, aria-controls, aria-current, and the two ways the panel closes.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { toggleTheme } from '../src/lib/theme';
 import SiteHeader from '../src/components/SiteHeader';
 
 const at = (path) =>
@@ -24,7 +25,7 @@ const nav = () => screen.getByRole('navigation', { name: 'Main navigation' });
 beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.theme;
-  document.head.innerHTML = '<meta name="theme-color" content="#faf8f5">';
+  document.head.innerHTML = '<meta name="theme-color" content="#086463">';
   window.matchMedia = vi.fn((query) => ({
     matches: false,
     media: query,
@@ -66,7 +67,7 @@ describe('current page', () => {
 
   // A detail page is still inside the Work section, and the nav should say so.
   it('keeps Work marked on a project detail page', () => {
-    at('/project/bloom-chat');
+    at('/project/artbloom');
     expect(screen.getByRole('link', { name: 'Work' }).getAttribute('aria-current')).toBe('page');
   });
 
@@ -160,6 +161,13 @@ describe('the theme switch', () => {
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('theme')).toBe('dark');
+    expect(themeButton().getAttribute('aria-label')).toBe('Switch to light theme');
+  });
+
+  // The hero match shows the same state, so a toggle anywhere reaches this one.
+  it('follows a toggle made by another control', () => {
+    at('/');
+    act(() => { toggleTheme(); });
     expect(themeButton().getAttribute('aria-label')).toBe('Switch to light theme');
   });
 

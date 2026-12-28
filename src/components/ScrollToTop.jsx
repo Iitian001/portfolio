@@ -15,7 +15,7 @@ const prefersReducedMotion = () =>
  * in App.jsx so it applies to every route.
  *
  * Plain route change: jump to the top. `behavior: 'instant'` is required because
- * sketchbook.css sets `html { scroll-behavior: smooth }` — without it, each route
+ * matchbox.css sets `html { scroll-behavior: smooth }` — without it, each route
  * change animates a long glide instead of jumping.
  *
  * Hash route change (e.g. /#contact from another page): scroll to the target. The

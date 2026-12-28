@@ -142,7 +142,7 @@ describe('the list itself', () => {
       render(<SkillsBoard />);
       // The physics never renames, reorders or drops a skill, because the markup
       // is the same markup either way.
-      const pills = Array.from(document.querySelectorAll('.sketch-pill'));
+      const pills = Array.from(document.querySelectorAll('.mb-pill'));
       expect(pills.map((el) => el.textContent)).toEqual(skills.map((s) => s.name));
       cleanup();
     });
@@ -191,7 +191,7 @@ describe('who gets the engine', () => {
     // promises something the finger cannot collect.
     expect(startBoard).not.toHaveBeenCalled();
     expect(boardObserver()).toBeUndefined();
-    expect(document.querySelector('.sketch-skills-shake')).toBeNull();
+    expect(document.querySelector('.mb-skills-shake')).toBeNull();
     cleanup();
   });
 
@@ -200,7 +200,7 @@ describe('who gets the engine', () => {
     render(<SkillsBoard />);
     await settle(act);
     expect(startBoard).not.toHaveBeenCalled();
-    expect(document.querySelector('.sketch-skills-shake')).toBeNull();
+    expect(document.querySelector('.mb-skills-shake')).toBeNull();
     cleanup();
   });
 
@@ -236,7 +236,7 @@ describe('who gets the engine', () => {
     await settle(act);
     expect(startBoard).toHaveBeenCalledTimes(1);
     const args = startBoard.mock.calls[0][0];
-    expect(args.board.className).toContain('sketch-skills-grid');
+    expect(args.board.className).toContain('mb-skills-grid');
     expect(args.notes.length).toBe(skills.length);
     expect(args.Matter).toEqual({ stubbed: true });
     cleanup();
@@ -247,7 +247,7 @@ describe('the shake control', () => {
   it('holds its space from the start and only becomes visible once physics is live', async () => {
     const { render, act, cleanup, SkillsBoard } = await load();
     render(<SkillsBoard />);
-    const slot = document.querySelector('.sketch-skills-shake');
+    const slot = document.querySelector('.mb-skills-shake');
     // Present before the engine is, so nothing moves when the engine arrives —
     // and this happens on scroll, which does not count as recent input, so a
     // shift here would post a real CLS score.
@@ -258,7 +258,7 @@ describe('the shake control', () => {
       boardObserver().callback([{ isIntersecting: true }]);
     });
     await settle(act);
-    expect(document.querySelector('.sketch-skills-shake').className).toContain('is-live');
+    expect(document.querySelector('.mb-skills-shake').className).toContain('is-live');
     cleanup();
   });
 
@@ -334,7 +334,7 @@ describe('when the window changes size', () => {
     // immediately rather than hanging in stale positions for the length of the
     // debounce.
     expect(handle.stop).toHaveBeenCalledTimes(1);
-    expect(document.querySelector('.sketch-skills-shake').className).not.toContain('is-live');
+    expect(document.querySelector('.mb-skills-shake').className).not.toContain('is-live');
 
     await settle(act, RESIZE_DEBOUNCE);
     // Rebuilt from scratch, which is what re-measures.
@@ -368,7 +368,7 @@ describe('when the window changes size', () => {
     });
     await settle(act, RESIZE_DEBOUNCE);
     expect(startBoard).toHaveBeenCalledTimes(1);
-    expect(document.querySelector('.sketch-skills-shake').className).not.toContain('is-live');
+    expect(document.querySelector('.mb-skills-shake').className).not.toContain('is-live');
     cleanup();
   });
 });
