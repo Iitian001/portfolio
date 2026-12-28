@@ -118,7 +118,7 @@ const ui = $('.ui'), uiStage = $('.stage', ui), uiName = $('.ui-name'), uiGL = w
 uiScene.add(ringG); const speed = { value: 0 };
 temps.forEach(([id], i) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 40, 20), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: load(`t-${id}`) }, a0: { value: -i * STEP }, turn: { value: 0 }, speed, wide: { value: 0.6 } },
-    vertexShader: `uniform float a0, turn, speed, wide; varying vec2 v; varying float d; void main(){ v = uv; float a = a0 + turn + (.5 - uv.x) * wide; float h = wide * ${R}. * .625; vec3 p = vec3(-sin(a) * ${R}., (uv.y - .5) * h, -cos(a) * ${R}.); d = a; p.y += sin(a * 2.2) * speed * 1.6 + abs(a) * abs(a) * .25 * (uv.y - .5); p.z += abs(speed) * 1.4 * cos(a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    vertexShader: `uniform float a0, turn, speed, wide; varying vec2 v; varying float d; void main(){ v = uv; float a = a0 + turn + (.5 - uv.x) * wide; float h = wide * ${R}. * .625; vec3 p = vec3(-sin(a) * ${R}., (uv.y - .5) * h, -cos(a) * ${R}.); d = a; p.y += sin(a * 2.2) * speed * 1.1 + abs(speed) * 1.1 + abs(a) * abs(a) * .25 * (uv.y - .5); p.z += abs(speed) * 1.4 * cos(a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
     fragmentShader: 'uniform sampler2D map; uniform float speed; varying vec2 v; varying float d; void main(){ float s = speed * .035; vec3 c = vec3(texture2D(map, v + vec2(s, 0.)).r, texture2D(map, v).g, texture2D(map, v - vec2(s, 0.)).b); gl_FragColor = vec4(c * (1. - min(abs(d) * .42, .55)), 1.);\n#include <colorspace_fragment>\n}' }));
   m.frustumCulled = false; ringG.add(m);
 });
@@ -131,7 +131,7 @@ const drawUi = (p, dt, vel) => {
   nameAt = Math.min(1, nameAt + dt * 1.6);
   const axis = uiName.dataset.a.split(',').map(Number), fs = uiName.clientHeight || 1, room = (innerWidth * 0.94) / fs, wd = solve(axis, room), adv = widthAt(axis, wd), fit = Math.min(1, room / adv), e = reduced ? 1 : out(nameAt);
   uiName.firstChild.style.fontVariationSettings = `"wdth" ${lerp(50, wd, e).toFixed(1)},"wght" 900`; uiName.firstChild.style.transform = `translateX(-50%) scale(${fit.toFixed(3)},${(e * (0.7 + 0.3 * fit)).toFixed(3)})`;
-  if (!uiGL) return; ringG.children.forEach((m) => { m.material.uniforms.turn.value = uiPos * STEP; m.visible = Math.abs(m.material.uniforms.a0.value + uiPos * STEP) < 1.5; }); uiCam.position.y = phone() ? -0.7 : -0.55; uiGL.render(uiScene, uiCam);
+  if (!uiGL) return; ringG.children.forEach((m) => { m.material.uniforms.turn.value = uiPos * STEP; m.visible = Math.abs(m.material.uniforms.a0.value + uiPos * STEP) < 1.5; }); uiCam.position.y = phone() ? -0.95 : -1; uiGL.render(uiScene, uiCam);
 };
 ui.addEventListener('click', (e) => { if (!e.target.closest('a') && uiName.href) { const y = (e.clientY / innerHeight - 0.45) ** 2; if (y < 0.08 && Math.abs(e.clientX / innerWidth - 0.5) < 0.32) uiName.click(); } });
 
@@ -179,7 +179,7 @@ const step = (dt) => {
   }
   let [p, v] = progress(art); if (v) drawArt(clamp(p), t, state.vel); [p, v] = progress(ui); if (v) drawUi(clamp(p), dt, state.vel); [p, v] = progress(dive); if (v) drawDive(p, t); [p, v] = progress(craft); if (v) drawCraft(clamp(p), dt);
   drawLines(dt);
-  const tone = HEAD.find(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
+  const tone = HEAD.find(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
   const c = contact.getBoundingClientRect(); if (c.top < H) { const come = reduced ? 1 : ramp(H, 0, c.top), h = Math.min((c.height - (small ? 270 : 300)) / 2, W * (small ? 0.62 : 0.4)); sayRows.forEach((r, i) => { const y = 70 + i * (h + 12); r.set(pad, y, W - pad * 2, Math.max(2, h * (0.15 + 0.85 * come)), greedy(r, y + c.top, h, i, t), dt); }); }
 };
 const measure = () => {

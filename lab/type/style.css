@@ -93,3 +93,5 @@ header nav a{background:linear-gradient(currentColor,currentColor) 0 80%/0 2px n
   .ends{flex-direction:column}.mail{bottom:112px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(min-width:760px){.ui-top{right:calc(var(--pad) + 390px)}.ui-top h2{flex:none}}
+@media(min-width:760px) and (max-width:1023px){.ui-top{right:calc(var(--pad) + 200px)}.ui-links{flex-direction:column;gap:8px}.ui-links .btn{min-height:44px;padding:6px 16px;justify-content:center}}
