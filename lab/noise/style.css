@@ -1,0 +1,24 @@
+@import '../shared/base.css';
+:root{color-scheme:dark}
+body{background:#08070a;color:#f7efe6;font:400 17px/1.6 Figtree,system-ui,sans-serif}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;font-weight:700;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(2.5rem,5.6vw,5.25rem)}
+h2{font-size:clamp(2.1rem,4.4vw,4rem)}
+h3{font-size:1.125rem}h3 span{font:600 15px Figtree;color:#ff9d6b}
+.lead{font-size:1.1875rem;line-height:1.5}
+.kind{color:#ff9d6b;font-weight:600}
+.hint{color:#cbbfb6}
+.btn{background:#f7efe6;color:#08070a;border-radius:99px}
+.btn{text-shadow:none}
+.btn+.btn{background:#2a2328;color:#f7efe6}
+.status{color:#ff9d6b;font-weight:600}
+.mail{font:500 clamp(1.05rem,2vw,1.6rem) Unbounded}
+header a{font:700 1.05rem Unbounded}
+#sound{background:#2a2328;color:#f7efe6;border-radius:99px}
+.steps{position:fixed;z-index:2;left:max(5vw,20px);bottom:26px;display:flex;align-items:center;gap:16px;font-size:15px;color:#cbbfb6}
+.steps b{font-weight:600;min-width:9.5em}
+.steps div{width:min(24vw,260px);height:3px;background:#3a3036;border-radius:3px;overflow:hidden}
+.steps i{display:block;height:100%;background:#ff7a45;transform-origin:0 50%}
+.copy{text-shadow:0 0 24px #08070a,0 0 8px #08070a}
+.chapter-contact .stage{justify-content:center;text-align:center}.chapter-contact .copy{justify-items:center;width:min(100%,430px)}.chapter-contact h2{font-size:clamp(1.8rem,3.2vw,2.75rem)}.chapter-contact .row{justify-content:center}
+@media(max-width:759px){.chapter-contact .stage{align-items:center}.chapter-contact .copy{width:300px}.steps{display:none}body{font-size:16px}.repo li a{font-size:15px;padding:1px 0}}

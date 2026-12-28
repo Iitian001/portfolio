@@ -31,3 +31,4 @@ dist-ssr
 /scratch/
 .playwright-mcp/
 .claude/
+lab/dist
