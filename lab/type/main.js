@@ -4,6 +4,8 @@ import { openSource, pullUrl } from '../../src/data/openSource.js';
 import { skillGroups, skills } from '../../src/data/skills.js';
 import { certificates } from '../../src/data/certificates.js';
 import { site } from '../../src/data/site.js';
+import { buildMerged } from './merged.js';
+import './merged.css';
 
 const media = import.meta.glob('./media/*.webp', { eager: true, import: 'default', query: '?url' });
 const pic = (name) => media[`./media/${name}.webp`];
@@ -19,9 +21,9 @@ $('.me').src = pic('me');
 $('.before img').src = pic('before-rabbit'); $('.after img').src = pic('after-rabbit');
 $('.mail').textContent = site.email; $('.mail').href = `mailto:${site.email}`;
 $('.outs').innerHTML = `<a href="${site.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${site.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a>`;
-const total = openSource.reduce((s, o) => s + o.pulls.length, 0);
-$('.pulls').innerHTML = `<h2>${total} merged</h2><p>Pull requests of mine that were merged into two open-source AI projects, AutoGPT and TurboLLM.</p>${openSource.map((o) => `<div class="repo"><h3>${o.name}</h3><span>${o.pulls.length} merged</span></div>${o.pulls.map((p) => `<a class="pull" href="${pullUrl(o.repo, p.number)}" target="_blank" rel="noreferrer"><b>${p.title}</b><small><span>${p.summary ?? p.desc ?? ''}</span><span>#${p.number}</span></small></a>`).join('')}`).join('')}`;
-$('.about').innerHTML = `${skillGroups.map((g) => `<div class="group"><h3>${g.name}</h3><p class="big">${skills.filter((s) => s.color === g.color).map((s) => s.name).join(', ').split(' ').map((w) => `<span>${w}</span>`).join(' ')}</p></div>`).join('')}<h3>Certificates</h3><ul class="certs">${certificates.map((c) => { const t = `<span>${c.title}</span><span>${c.issuer}</span>`; return `<li>${c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer">${t}</a>` : `<div>${t}</div>`}</li>`; }).join('')}</ul>`;
+const merged = buildMerged($('.os'), openSource, pullUrl);
+$('.about').innerHTML = `<div class="stage"><h2 class="sr">Skills</h2><ul class="drum">${skills.map((k) => `<li>${k.name}</li>`).join('')}</ul><ul class="kinds" aria-hidden="true">${skillGroups.map((g) => `<li data-c="${g.color}">${g.name}</li>`).join('')}</ul></div>`;
+$('.certs').innerHTML = `<h2>Certificates</h2><div class="fan">${certificates.map((c, i) => { const t = `<img src="${pic(`cert${i + 1}`)}" alt="${c.title} certificate, ${c.issuer}"><span>${c.title}<small>${c.issuer}</small></span>`; return c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer">${t}</a>` : `<div>${t}</div>`; }).join('')}</div>`;
 
 // Elastic lettering: every letter gets a share of the row, and the font's own
 // width axis does the stretching. A small scale covers what the axis cannot.
@@ -51,7 +53,7 @@ class Row {
     });
   }
 }
-const nameRows = $$('.name .row').map((e) => new Row(e)), sayRows = $$('.say .row').map((e) => new Row(e));
+const nameRows = $$('.name .row').map((e) => new Row(e)), sayRows = $$('.say .row').map((e) => new Row(e)), joinRows = $$('.join .row').map((e) => new Row(e));
 const mouse = { x: innerWidth * 0.2, y: innerHeight * 0.3, sx: 0, sy: 0, seen: false };
 addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = true; }, { passive: true });
 const greedy = (row, y0, h, phase, time) => (k) => {
@@ -151,18 +153,33 @@ const craft = $('.craft'), after = $('.after'), edge = $('.edge'); let held = nu
 craft.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.clientY < innerHeight * 0.9 && !e.target.closest('.craft-text')) held = e.clientX / innerWidth; }); craft.addEventListener('pointerleave', () => { held = null; });
 let cut = 0; const drawCraft = (p, dt) => { const auto = ramp(0.12, 0.72, p); cut = lerp(cut, held !== null && auto > 0.03 ? held : auto, 1 - Math.exp(-dt * 8)); after.style.clipPath = `inset(0 ${(100 - cut * 100).toFixed(2)}% 0 0)`; edge.style.transform = `translateX(${(cut * innerWidth).toFixed(1)}px)`; };
 
-// Merged: each line swells to the full width as it crosses the middle -------
-const lines = $$('.pull').map((el) => ({ el, b: $('b', el), w: 50 })), bigs = $$('.about .big'), count = $('.pulls h2');
-const fitLines = () => lines.forEach((l) => { const t = l.b.textContent; const axis = three(t); [l.n, , l.x] = axis; const W = l.el.clientWidth; l.fs = clamp((W / l.x) * 1.12, 15, 82); if (phone()) l.fs = Math.min((W / l.n) * 0.96, 40); l.b.style.fontSize = `${l.fs}px`; l.b.style.fontVariationSettings = `"wdth" ${l.w},"wght" 900`; l.max = solve(axis, (W / l.fs) * 0.985); });
-const drawLines = (dt) => { const H = innerHeight; lines.forEach((l) => { const r = l.el.getBoundingClientRect(); if (r.bottom < -50 || r.top > H + 50) return; const c = Math.exp(-((((r.top + r.bottom) / 2 / H - 0.5) / 0.24) ** 2)), to = reduced || l.el.matches(':hover') ? l.max : lerp(50, l.max, c); l.w = lerp(l.w, to, 1 - Math.exp(-dt * 10)); l.b.style.fontVariationSettings = `"wdth" ${l.w.toFixed(1)},"wght" 900`; });
-  const r = count.getBoundingClientRect(); if (r.bottom > 0 && r.top < H) count.style.fontVariationSettings = `"wdth" ${lerp(50, 118, reduced ? 1 : ramp(H, H * 0.12, r.top)).toFixed(1)},"wght" 900`;
-  bigs.forEach((g) => { const q = g.getBoundingClientRect(); if (q.bottom < 0 || q.top > H) return; const p = reduced ? 1 : clamp((H * 0.92 - q.top) / (q.height + H * 0.32)), s = g.children; for (let i = 0; i < s.length; i++) s[i].style.opacity = 0.16 + 0.84 * clamp(p * (s.length + 2) - i); }); };
+// Merged: two halves of the word slam together, then the changes play one by one
+const os = $('.os');
+const drawOs = (p, t, dt) => {
+  const now = merged.draw(p * (merged.count - 0.001), t, reduced), W = innerWidth, H = innerHeight, pad = Math.max(10, W * 0.014); os.dataset.tone = now.tone;
+  if (now.k === 0) { const enter = 1 - clamp(os.getBoundingClientRect().top / H), hit = reduced ? 1 : (enter * 0.62 + clamp(now.f / 0.3) * 0.38) ** 2, after = reduced ? 9 : (now.f - 0.3) * 9, h = Math.min(H * 0.6, W * (phone() ? 0.62 : 0.42)), half = (W - pad * 2) / 2, y = phone() ? H * 0.16 : H * 0.1, squash = after > 0 ? Math.exp(-after * 1.4) * Math.cos(after * 5) : 0;
+    joinRows.forEach((r, i) => { const w = half - 3; r.set(i ? W - pad - w + (1 - hit) * W * 0.5 : pad - (1 - hit) * W * 0.5, y, w, h, (k) => 1 + (i ? 2 - k : k) * -0.32 * squash + 0.25 * Math.max(0, Math.sin(t * 1.2 - k - i * 3)) ** 3, dt); }); $('.intro p').style.opacity = ramp(0.24, 0.4, reduced ? 1 : now.f + 0.001); }
+};
+merged.buttons.forEach((b, i) => b.addEventListener('click', () => { const [top, len] = span(os), y = top + ((i + 1.7) / merged.count) * len; if (lenis) lenis.scrollTo(y, { duration: 1.1 }); else scrollTo(0, y); }));
+
+// Skills on a drum: one size, one turn, the middle one lit
+const about = $('.about'), drum = $$('.drum li'), kinds = $$('.kinds li');
+const drawDrum = (p) => { const n = drum.length, pos = p * (n - 1), near = Math.round(pos), stepA = 360 / n, R = 3.6; drum.forEach((e, i) => { const a = ((((i - (reduced ? near : pos)) * stepA) % 360) + 540) % 360 - 180, v = Math.abs(a) < 88; e.style.visibility = v ? 'visible' : 'hidden'; if (!v) return; e.style.transform = `translateZ(${-R}em) rotateX(${(-a).toFixed(2)}deg) translateZ(${R}em)`; e.style.opacity = Math.max(0.06, Math.cos((a * Math.PI) / 180) ** 2.4 * (i === near ? 1 : 0.5)).toFixed(3); e.style.color = i === near ? '#ff3b14' : '#f3f2ef'; }); kinds.forEach((k) => k.classList.toggle('on', k.dataset.c === skills[near].color)); };
+
+// Certificates open as you reach them, or under the pointer
+const fan = $('.fan'), cards = [...fan.children]; let picked = -1; const pick = (i) => { if (i !== picked) { picked = i; cards.forEach((c, k) => c.classList.toggle('on', k === i)); } };
+cards.forEach((c, i) => { c.addEventListener('pointerenter', () => { fan.dataset.held = 1; pick(i); }); c.addEventListener('focus', () => pick(i)); }); fan.addEventListener('pointerleave', () => delete fan.dataset.held);
+const drawFan = () => { const r = fan.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || fan.dataset.held) return; pick(clamp(Math.floor(((innerHeight * 0.75 - r.top) / (innerHeight * 0.95)) * cards.length), 0, cards.length - 1)); };
 
 // Frame loop --------------------------------------------------------------
 const lenis = reduced ? null : new Lenis({ lerp: 0.11, anchors: true });
 const me = $('.me'), pass = $('.pass'), hero = $('.hero'), caps = $$('.cap'), contact = $('.contact');
-const head = $('header'), HEAD = [[hero, () => '#0a0a0b'], [art, () => '#fff'], [ui, () => uiStage.style.color], [dive, () => (dive.classList.contains('off') ? '#fff' : '#0a0a0b')], [craft, () => '#0a0a0b'], [$('.pulls'), () => '#0a0a0b'], [$('.about'), () => '#fff'], [contact, () => '#0a0a0b']];
-const progress = (el) => { const r = el.getBoundingClientRect(); return [-r.top / Math.max(1, r.height - innerHeight), r.top < innerHeight && r.bottom > 0]; };
+const head = $('header'), HEAD = [[hero, () => '#0a0a0b'], [art, () => '#fff'], [ui, () => uiStage.style.color], [dive, () => (dive.classList.contains('off') ? '#fff' : '#0a0a0b')], [craft, () => '#0a0a0b'], [os, () => os.dataset.tone ?? '#fff'], [about, () => '#fff'], [$('.certs'), () => '#0a0a0b'], [contact, () => '#0a0a0b']];
+// Pinned scenes run while they are pinned; their last screen is spent being covered by the next one.
+const pinned = [hero, art, ui, dive, craft, os, about], covered = new Set(pinned);
+const progress = (el) => { const r = el.getBoundingClientRect(); return [-r.top / Math.max(1, r.height - innerHeight * (covered.has(el) ? 2 : 1)), r.top < innerHeight && r.bottom > 0]; };
+const span = (el) => { const r = el.getBoundingClientRect(); return [r.top + scrollY, Math.max(0, r.height - innerHeight * (covered.has(el) ? 2 : 1))]; };
+const cover = () => pinned.forEach((el) => { const r = el.getBoundingClientRect(), c = clamp((innerHeight * 2 - r.bottom) / innerHeight), st = el.firstElementChild; if (c === (st.c ?? 0)) return; st.c = c; st.style.transform = c && c < 1 && !reduced ? `translateY(${(-c * 16).toFixed(2)}%)` : ''; st.style.setProperty('--dim', (c * 0.55).toFixed(3)); });
 const state = { time: 0, start: 0, y: scrollY, vel: 0 };
 const step = (dt) => {
   state.time += dt; const t = state.time, W = innerWidth, H = hero.firstElementChild.clientHeight, small = phone(), pad = Math.max(10, W * 0.014);
@@ -178,16 +195,17 @@ const step = (dt) => {
     pass.style.transform = `translate(${lerp(W * 1.02, -pass.offsetWidth + W * 0.1, clamp((q - 0.2) / 0.8)).toFixed(1)}px,-50%)`; caps.forEach((c) => { c.style.opacity = (1 - ramp(0.02, 0.16, q)) * ramp(0.8, 1.6, reduced ? 9 : t); });
   }
   let [p, v] = progress(art); if (v) drawArt(clamp(p), t, state.vel); [p, v] = progress(ui); if (v) drawUi(clamp(p), dt, state.vel); [p, v] = progress(dive); if (v) drawDive(p, t); [p, v] = progress(craft); if (v) drawCraft(clamp(p), dt);
-  drawLines(dt);
-  const tone = HEAD.find(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
+  [p, v] = progress(os); if (v) drawOs(clamp(p), t, dt); [p, v] = progress(about); if (v) drawDrum(clamp(p)); drawFan(); cover();
+  const tone = HEAD.findLast(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
   const c = contact.getBoundingClientRect(); if (c.top < H) { const come = reduced ? 1 : ramp(H, 0, c.top), h = Math.min((c.height - (small ? 270 : 300)) / 2, W * (small ? 0.62 : 0.4)); sayRows.forEach((r, i) => { const y = 70 + i * (h + 12); r.set(pad, y, W - pad * 2, Math.max(2, h * (0.15 + 0.85 * come)), greedy(r, y + c.top, h, i, t), dt); }); }
 };
 const measure = () => {
   const g = document.createElement('canvas').getContext('2d'); g.font = '900 200px Anybody'; CAP = g.measureText('H').actualBoundingBoxAscent / 200; const f = g.measureText('H'); TOP = 0.5 - (f.fontBoundingBoxAscent + f.fontBoundingBoxDescent) / 400 + f.fontBoundingBoxAscent / 200 - CAP;
-  nameRows.concat(sayRows).forEach((r) => r.measure()); fitLines(); shown = -1; front = -1;
+  [...nameRows, ...sayRows, ...joinRows].forEach((r) => r.measure()); merged.measure();
+  drum.forEach((e) => { const fs = parseFloat(getComputedStyle(e).fontSize), axis = three(e.textContent), wd = Math.min(78, solve(axis, (about.firstElementChild.clientWidth - 2 * drum[0].parentElement.offsetLeft) / fs - 0.05)); e.style.fontVariationSettings = `"wdth" ${wd.toFixed(1)},"wght" 900`; }); shown = -1; front = -1;
   for (const [r, el] of [[artGL, art], [uiGL, ui]]) r?.setSize(innerWidth, el.firstElementChild.clientHeight, false); uiCam.aspect = innerWidth / innerHeight; uiCam.fov = phone() ? 78 : Math.max(36, 72 - uiCam.aspect * 18); uiCam.updateProjectionMatrix();
 };
 let last = 0, manual = false, wide = 0;
 const loop = (now) => { if (manual) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; lenis?.raf(now); if (!document.hidden) step(dt); };
 addEventListener('resize', () => { if (innerWidth !== wide || !phone()) { wide = innerWidth; measure(); } });
-Promise.race([Promise.all([document.fonts.load('900 100px Anybody'), me.decode().catch(() => {})]), new Promise((r) => setTimeout(r, 4000))]).then(() => { wide = innerWidth; measure(); window.world = { state, step, hold: () => { manual = true; lenis?.destroy(); }, measure }; requestAnimationFrame(loop); });
+Promise.race([Promise.all([document.fonts.load('900 100px Anybody'), me.decode().catch(() => {})]), new Promise((r) => setTimeout(r, 4000))]).then(() => { wide = innerWidth; measure(); window.world = { state, step, span: (q) => span($(q)), hold: () => { manual = true; lenis?.destroy(); }, measure }; requestAnimationFrame(loop); });
