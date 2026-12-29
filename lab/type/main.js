@@ -66,51 +66,76 @@ const webgl = (canvas) => { try { const r = new THREE.WebGLRenderer({ canvas, al
 const loader = new THREE.TextureLoader();
 const load = (name) => { const t = loader.load(pic(name)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
-// ArtBloom: the text cursor of a prompt opens into the image it made.
+// ArtBloom: a real prompt types itself, its cursor becomes a blade, and the
+// blade sweeps the finished picture in. The last one turns out to be one of many.
 const prompts = [
-  ['Create a stylish retro-futuristic detective standing beneath a glowing street sign in a rainy 1980s-inspired city', 'ab-detective', 1182 / 1330],
-  ['Create a realistic commercial advertisement of an ice-cold glass bottle emerging from crushed ice', 'ab-bottle', 1024 / 1536],
-  ['Create an elegant black perfume bottle placed on a glossy obsidian platform', 'ab-perfume', 1122 / 1402],
+  ['A stunning aerial drone shot of a crystal clear turquoise cenote in Tulum, Mexico.', 'hero-306', 2 / 3, '#063f37', '#fff'],
+  ['A delicate watercolor painting of a peaceful Japanese zen garden in autumn.', 'hero-266', 2 / 3, '#ead9c4', '#0a0a0b'],
+  ['A cyberpunk samurai wielding a glowing katana in a neon city, 90s retro anime aesthetic', 'hero-296', 2 / 3, '#35106b', '#fff'],
+  ['Hyper-realistic product photograph of a single slim unbranded aluminium soda can', 'hero-29', 1, '#ff9d63', '#0a0a0b'],
 ];
-prompts[2][0] = 'Create a premium advertising photograph of an elegant black perfume bottle placed on a glossy obsidian platform';
-const art = $('.art'), promptEl = $('.prompt'), wall = $('.wall'), artEnd = $('.art-end'), artGL = webgl($('canvas', art));
-const quad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 40), new THREE.ShaderMaterial({
-  transparent: true, depthTest: false, uniforms: { rect: { value: new THREE.Vector4() }, view: { value: new THREE.Vector2() }, map: { value: null }, amount: { value: 0 }, time: { value: 0 }, bend: { value: 0 } },
-  vertexShader: 'uniform vec4 rect; uniform vec2 view; uniform float bend; varying vec2 v; void main(){ v = uv; vec2 p = rect.xy + vec2(uv.x, 1. - uv.y) * rect.zw; p.x += sin(uv.y * 3.14159) * bend * view.x; gl_Position = vec4(p.x / view.x * 2. - 1., 1. - p.y / view.y * 2., 0., 1.); }',
-  fragmentShader: `uniform sampler2D map; uniform float amount, time; uniform vec4 rect; varying vec2 v;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    vec3 hue(vec2 p){ return vec3(h(p), h(p + 7.7), h(p + 19.3)); }
-    void main(){ float block = mix(64., 1., pow(amount, .45)); vec2 px = rect.zw; vec2 cell = floor(v * px / block);
-      float a = clamp(amount * 1.5 - h(floor(v * px / max(block, 14.))) * .5, 0., 1.);
-      vec2 q = amount > .985 ? v : (cell + .5) * block / px; vec3 c = texture2D(map, clamp(q, 0., 1.)).rgb;
-      vec3 n = texture2D(map, hue(cell + floor(time * 11.)).xy).rgb; c = mix(n, c, smoothstep(.1, .75, a)); c += (h(floor(v * px / 2.) + floor(time * 20.)) - .5) * .3 * (1. - amount);
-      c = mix(vec3(1.), c, smoothstep(0., .06, amount)); gl_FragColor = vec4(c, 1.); if (amount > .985) gl_FragColor = vec4(c, 1.);
-      #include <colorspace_fragment>
-    }`,
-}));
-quad.frustumCulled = false; const artScene = new THREE.Scene(), flat = new THREE.Camera(); artScene.add(quad);
-const artTex = prompts.map((p) => load(p[1]));
-const COLS = [['ab-ring', 'ab-serum', 'ab-one'], ['ab-detective', 'ab-headphones', 'ab-planet'], ['ab-nebula', 'ab-bottle', 'ab-library'], ['ab-volt', 'ab-perfume', 'ab-ring'], ['ab-planet', 'ab-library', 'ab-headphones']];
-wall.innerHTML = COLS.slice(0, phone() ? 3 : 5).map((c) => `<div>${[...c, ...c].map((n) => `<img src="${pic(n)}" alt="">`).join('')}</div>`).join('');
-let shown = -1, spots = [], letters = [];
-const setPrompt = (k) => {
-  if (shown === k) return; shown = k; promptEl.innerHTML = `<span>${[...prompts[k][0]].map((c) => `<i>${c}</i>`).join('')}</span>`; letters = $$('i', promptEl);
-  let lo = 16, hi = 400; const box = promptEl.clientHeight - 100, span = promptEl.firstChild; for (let q = 0; q < 12; q++) { const m = (lo + hi) / 2; promptEl.style.fontSize = `${m}px`; if (span.offsetHeight < box * (phone() ? 0.72 : 0.94) && span.scrollWidth <= promptEl.clientWidth) lo = m; else hi = m; } promptEl.style.fontSize = `${lo}px`;
-  const o = promptEl.getBoundingClientRect(); spots = letters.map((l) => { const r = l.getBoundingClientRect(); return [r.right - o.left, r.top - o.top, r.height]; }); typed = -1;
+const LAST = prompts.length - 1, WALL = ['63', '142', 'serum', '88', '222', '234', '86', '254', null, '309', '278', '110', '259', '64', '33', 'bottle', '13', '297', '84', '69', '42', '51', '157', '345', 'detective'];
+const art = $('.art'), artStage = art.firstElementChild, promptEl = $('.prompt'), blade = $('.blade'), artEnd = $('.art-end'), artGL = webgl($('canvas', art)), artScene = new THREE.Scene(), flat = new THREE.Camera(), plane = new THREE.PlaneGeometry(1, 1, 1, 24);
+const shared = { view: { value: new THREE.Vector2() }, time: { value: 0 }, bend: { value: 0 } };
+const quad = (tex, asp) => {
+  const m = new THREE.Mesh(plane, new THREE.ShaderMaterial({
+    depthTest: false, uniforms: { ...shared, map: { value: tex }, asp: { value: asp }, rect: { value: new THREE.Vector4() }, edge: { value: 1 }, down: { value: 0 }, zoom: { value: 1 }, dim: { value: 1 } },
+    vertexShader: 'uniform vec4 rect; uniform vec2 view; uniform float bend; varying vec2 v; void main(){ v = uv; vec2 p = rect.xy + vec2(uv.x, 1. - uv.y) * rect.zw; float s = p.x / view.x - .5; p.y += (s * s - .08) * bend * view.y; gl_Position = vec4(p.x / view.x * 2. - 1., 1. - p.y / view.y * 2., 0., 1.); }',
+    // Behind the blade the picture starts as soft colour and settles into focus.
+    fragmentShader: `uniform sampler2D map; uniform vec4 rect; uniform float asp, edge, down, zoom, time, dim; varying vec2 v;
+      void main(){ float along = mix(v.x, 1. - v.y, down); if (along > edge) discard;
+        float soft = 1. - smoothstep(0., .62, edge * 1.62 - along); soft *= soft;
+        float ra = rect.z / rect.w; vec2 fit = ra > asp ? vec2(1., asp / ra) : vec2(ra / asp, 1.); vec2 q = (v - .5) * fit * zoom + .5;
+        q += soft * .05 * vec2(sin(v.y * 9. + time * 1.3) + sin(v.y * 23. - time), cos(v.x * 8. - time)) * fit;
+        vec3 c;
+        if (soft < .002) c = texture2D(map, q).rgb;
+        else { c = vec3(0.); float w = 0.; for (int i = 0; i < 28; i++) { float f = (float(i) + .5) / 28., a = float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * sqrt(f) * soft * .13; float g = 1.15 - f; c += textureLod(map, clamp(q + o * vec2(1., asp), .002, .998), soft * 6.).rgb * g; w += g; } c /= w; }
+        gl_FragColor = vec4(c * dim, 1.);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  m.frustumCulled = false; artScene.add(m); return m;
 };
-let typed = -1;
+const heroes = prompts.map((p) => quad(load(p[1]), p[2]));
+const stacked = () => phone() || innerWidth < innerHeight;
+const tiles = [], wallTex = new Map(), wallCols = () => (innerWidth / innerHeight < 1.2 ? 3 : 5); let star = null;
+const wallTile = (name, col) => { const own = name === null, m = quad(own ? heroes[LAST].material.uniforms.map.value : null, 1), tl = { m, col, asp: 1 }; if (own) star = tl;
+  else { if (!wallTex.has(name)) wallTex.set(name, new Promise((ok) => { loader.load(pic(`wall-${name}`), (tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; ok(tx); }); })); wallTex.get(name).then((tx) => { tl.asp = tx.image.width / tx.image.height; m.material.uniforms.asp.value = tl.asp; m.material.uniforms.map.value = tx; }); }
+  m.renderOrder = own ? 3 : 2; m.visible = false; tiles.push(tl); };
+const layWall = () => { tiles.splice(0).forEach((x) => artScene.remove(x.m)); star = null; const nc = wallCols(); WALL.forEach((n, i) => wallTile(n, i % nc)); };
+let shown = -1, spots = [], letters = [], typed = -1, frame = [0, 0, 1, 1];
+const setPrompt = (k) => {
+  if (shown === k) return; shown = k; const W = innerWidth, H = artStage.clientHeight, small = stacked();
+  frame = small ? [0, H * 0.44, W, H * 0.56] : [W * 0.45, 0, W * 0.55, H]; promptEl.style.width = small ? '100%' : `${frame[0]}px`; promptEl.style.height = small ? `${frame[1]}px` : '';
+  promptEl.innerHTML = `<span>${prompts[k][0].split(' ').map((w) => `<em>${[...w].map((c) => `<i>${c}</i>`).join('')}</em>`).join('<i> </i>')}</span>`; letters = $$('i', promptEl);
+  const span = promptEl.firstChild, cs = getComputedStyle(promptEl), bh = promptEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), bw = promptEl.clientWidth - 2 * parseFloat(cs.paddingLeft);
+  let lo = 14, hi = 220; for (let q = 0; q < 12; q++) { const m = (lo + hi) / 2; promptEl.style.fontSize = `${m}px`; if (span.offsetHeight < bh && span.scrollWidth <= bw + 1 && $$('em', span).every((e) => e.offsetWidth <= bw)) lo = m; else hi = m; } promptEl.style.fontSize = `${lo}px`;
+  const o = artStage.getBoundingClientRect(), tx = promptEl.getBoundingClientRect().left - o.left; spots = letters.map((l) => { const r = l.getBoundingClientRect(); return [r.right - o.left - tx, r.top - o.top, r.height]; }); typed = -1;
+};
+const inkA = new THREE.Color(), inkB = new THREE.Color();
 const drawArt = (p, time, vel) => {
-  const W = innerWidth, H = art.firstElementChild.clientHeight, s = p * 4.4, k = Math.min(2, Math.floor(s)), f = s - k, inWall = s > 2.96;
-  const wallIn = ramp(2.86, 3.35, s); wall.style.visibility = artEnd.style.visibility = wallIn > 0 ? 'visible' : 'hidden'; wall.style.opacity = wallIn; artEnd.style.opacity = ramp(3.2, 3.7, s); artEnd.style.transform = `translateY(${(1 - ramp(3.2, 3.8, s)) * 90}px)`;
-  if (wallIn > 0) [...wall.children].forEach((c, i) => { const go = ((s - 2.86) * (i % 2 ? 9 : 20) + time * (i % 2 ? 0.5 : 0.9)) * H * 0.01 + i * 40; c.style.transform = `translateY(${i % 2 ? go - H * 0.5 : -go}px)`; });
-  promptEl.style.display = inWall ? 'none' : ''; if (!inWall) setPrompt(k);
-  const n = Math.round(clamp(f / 0.36) * letters.length); if (!inWall && n !== typed) { typed = n; letters.forEach((l, i) => l.classList.toggle('on', i < n)); }
-  const open = ramp(0.38, 0.66, f), leave = k < 2 ? ramp(0.88, 1, f) : 0; promptEl.style.opacity = 1 - open * 0.45 - leave * 0.55;
+  const W = innerWidth, H = artStage.clientHeight, small = stacked(), s = p * (LAST + 2.7), k = Math.min(LAST, Math.floor(s)), f = Math.min(1, s - k), out4 = s - LAST - 1, wallOn = out4 >= 0; setPrompt(k);
+  const [fx, fy, fw, fh] = frame, n = Math.round(clamp(f / 0.36) * letters.length); if (n !== typed) { typed = n; letters.forEach((l, i) => l.classList.toggle('on', i < n)); }
+  const fly = ramp(0.37, 0.47, f), open = reduced ? (f > 0.4 ? 1 : 0) : ramp(0.46, 0.8, f), gone = ramp(0, 0.34, out4), base = inkA.set(k ? prompts[k - 1][3] : '#0a0a0b').lerp(inkB.set(prompts[k][3]), ramp(0.4, 0.62, f)).getHexString();
+  const ink = f > 0.51 || k === 0 ? (f > 0.51 ? prompts[k][4] : '#fff') : prompts[k - 1][4]; promptEl.style.color = ink; blade.style.color = open > 0.02 ? '#fff' : ink; art.dataset.tone = ink;
+  artStage.style.background = promptEl.style.background = `#${base}`; promptEl.style.transform = small ? `translateY(${-gone * 101}%)` : `translateX(${-gone * 101}%)`;
+  // The cursor blinks at the end of the line, then grows into the blade
+  const [cx, cy, ch] = spots[Math.max(0, n - 1)] ?? [0, 0, 60], bw = Math.max(4, ch * 0.075), on = f < 0.36 || fly > 0 || Math.sin(time * 9) > -0.2, thick = Math.max(6, W * 0.007) * (1 - ramp(0.9, 1, open));
+  const to = small ? [0, fy + open * fh, W, thick] : [fx + open * fw, 0, thick, H]; blade.style.transform = `translate(${lerp(cx + 4, to[0], fly).toFixed(1)}px,${lerp(cy + ch * 0.12, to[1], fly).toFixed(1)}px) scale(${lerp(on ? bw : 0, to[2], fly).toFixed(1)},${lerp(ch * 0.78, to[3], fly).toFixed(1)})`; blade.style.visibility = wallOn || open > 0.995 ? 'hidden' : 'visible';
+  const strip = ramp(0.62, 1, out4); artEnd.style.visibility = strip > 0 ? 'visible' : 'hidden'; artEnd.style.transform = `translateY(${((1 - strip) * 101).toFixed(2)}%)`;
   if (!artGL) return;
-  const [cx, cy, ch] = spots[Math.max(0, n - 1)] ?? [0, 0, 60], asp = prompts[k][2], th = Math.min(H * 0.9, (W * 0.88) / asp), tw = th * asp, blink = open > 0 || Math.sin(time * 9) > -0.2 || f < 0.36;
-  const u = quad.material.uniforms, wallOut = ramp(2.9, 3.25, s), cw = Math.max(5, ch * 0.09);
-  u.rect.value.set(lerp(cx + 4, (W - tw) / 2, open), lerp(cy + ch * 0.1, (H - th) / 2, open) - (leave + wallOut) * H * 1.05, lerp(blink ? cw : 0, tw, open ** 1.4), lerp(ch * 0.8, th, open));
-  u.view.value.set(W, H); u.map.value = artTex[k]; u.amount.value = reduced ? (open > 0.5 ? 1 : 0) : ramp(0.4, 0.8, f); u.time.value = time; u.bend.value = clamp(vel * 0.00004, -0.05, 0.05) * open; quad.visible = s < 3.3; artGL.render(artScene, flat);
+  shared.view.value.set(W, H); shared.time.value = time; shared.bend.value = wallOn && !reduced ? lerp(shared.bend.value, clamp(vel / 16000, -0.16, 0.16), 0.15) : 0;
+  heroes.forEach((m, i) => { const u = m.material.uniforms; m.visible = !wallOn && (i === k || i === k - 1) && (i < k || open > 0); m.renderOrder = i === k ? 1 : 0; u.rect.value.set(fx, fy, fw, fh); u.edge.value = i < k ? 1 : open; u.down.value = small ? 1 : 0; u.zoom.value = i < k ? 0.94 - open * 0.08 : lerp(0.8, i === LAST ? 1 : 0.94, open); });
+  if (wallOn) {
+    const nc = wallCols(), gap = small ? 8 : 14, tw = (W - gap * (nc + 1)) / nc, e = reduced ? 1 : ramp(0, 0.8, out4), drift = (out4 * 0.16 + time * 0.006) * H, hs = [];
+    tiles.forEach((x) => { x.h = tw / x.asp; x.y = hs[x.col] ?? 0; hs[x.col] = x.y + x.h + gap; });
+    const X = (x) => gap + x.col * (tw + gap) + tw / 2;
+    // A tile only wraps round once it is fully above the top edge
+    const Y = (x) => { const L = hs[x.col], off = tw * 1.55, dir = x.col % 2 ? 1 : -1, mine = x.col === star.col, shift = mine ? H * 0.3 - star.y : x.col * 137; return (((x.y + shift + dir * drift * (mine ? e : 1) + off) % L) + L) % L - off + x.h / 2; };
+    const z = Math.max(fw / tw, fh / star.h) ** (1 - e), hx = X(star), hy = Y(star), ax = lerp(fx + fw / 2, hx, e), ay = lerp(fy + fh / 2, hy, e);
+    tiles.forEach((x) => { const w = tw * z, h = x.h * z, u = x.m.material.uniforms; u.rect.value.set(ax + (X(x) - hx) * z - w / 2, ay + (Y(x) - hy) * z - h / 2, w, h); x.m.visible = true; });
+  } else tiles.forEach((x) => { x.m.visible = false; });
+  artGL.render(artScene, flat);
 };
 
 // ui.artbloom: real templates on the inside of a cylinder -----------------
@@ -121,7 +146,7 @@ uiScene.add(ringG); const speed = { value: 0 };
 temps.forEach(([id], i) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 40, 20), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: load(`t-${id}`) }, a0: { value: -i * STEP }, turn: { value: 0 }, speed, wide: { value: 0.6 } },
     vertexShader: `uniform float a0, turn, speed, wide; varying vec2 v; varying float d; void main(){ v = uv; float a = a0 + turn + (.5 - uv.x) * wide; float h = wide * ${R}. * .625; vec3 p = vec3(-sin(a) * ${R}., (uv.y - .5) * h, -cos(a) * ${R}.); d = a; p.y += sin(a * 2.2) * speed * 1.1 + abs(speed) * 1.1 + abs(a) * abs(a) * .25 * (uv.y - .5); p.z += abs(speed) * 1.4 * cos(a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-    fragmentShader: 'uniform sampler2D map; uniform float speed; varying vec2 v; varying float d; void main(){ float s = speed * .035; vec3 c = vec3(texture2D(map, v + vec2(s, 0.)).r, texture2D(map, v).g, texture2D(map, v - vec2(s, 0.)).b); gl_FragColor = vec4(c * (1. - min(abs(d) * .42, .55)), 1.);\n#include <colorspace_fragment>\n}' }));
+    fragmentShader: 'uniform sampler2D map; uniform float speed; varying vec2 v; varying float d; void main(){ float s = speed * .006; vec3 c = vec3(texture2D(map, v + vec2(s, 0.)).r, texture2D(map, v).g, texture2D(map, v - vec2(s, 0.)).b); gl_FragColor = vec4(c * (1. - min(max(abs(d) - .25, 0.) * .3, .3)), 1.);\n#include <colorspace_fragment>\n}' }));
   m.frustumCulled = false; ringG.add(m);
 });
 let front = -1, nameAt = 1, uiPos = 0; const colA = new THREE.Color(), colB = new THREE.Color();
@@ -174,7 +199,7 @@ const drawFan = () => { const r = fan.getBoundingClientRect(); if (r.bottom < 0 
 // Frame loop --------------------------------------------------------------
 const lenis = reduced ? null : new Lenis({ lerp: 0.11, anchors: true });
 const me = $('.me'), pass = $('.pass'), hero = $('.hero'), caps = $$('.cap'), contact = $('.contact');
-const head = $('header'), HEAD = [[hero, () => '#0a0a0b'], [art, () => '#fff'], [ui, () => uiStage.style.color], [dive, () => (dive.classList.contains('off') ? '#fff' : '#0a0a0b')], [craft, () => '#0a0a0b'], [os, () => os.dataset.tone ?? '#fff'], [about, () => '#fff'], [$('.certs'), () => '#0a0a0b'], [contact, () => '#0a0a0b']];
+const head = $('header'), HEAD = [[hero, () => '#0a0a0b'], [art, () => art.dataset.tone ?? '#fff'], [ui, () => uiStage.style.color], [dive, () => (dive.classList.contains('off') ? '#fff' : '#0a0a0b')], [craft, () => '#0a0a0b'], [os, () => os.dataset.tone ?? '#fff'], [about, () => '#fff'], [$('.certs'), () => '#0a0a0b'], [contact, () => '#0a0a0b']];
 // Pinned scenes run while they are pinned; their last screen is spent being covered by the next one.
 const pinned = [hero, art, ui, dive, craft, os, about], covered = new Set(pinned);
 const progress = (el) => { const r = el.getBoundingClientRect(); return [-r.top / Math.max(1, r.height - innerHeight * (covered.has(el) ? 2 : 1)), r.top < innerHeight && r.bottom > 0]; };
@@ -196,12 +221,12 @@ const step = (dt) => {
   }
   let [p, v] = progress(art); if (v) drawArt(clamp(p), t, state.vel); [p, v] = progress(ui); if (v) drawUi(clamp(p), dt, state.vel); [p, v] = progress(dive); if (v) drawDive(p, t); [p, v] = progress(craft); if (v) drawCraft(clamp(p), dt);
   [p, v] = progress(os); if (v) drawOs(clamp(p), t, dt); [p, v] = progress(about); if (v) drawDrum(clamp(p)); drawFan(); cover();
-  const tone = HEAD.findLast(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
+  const tone = HEAD.findLast(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : tone?.[0] === art ? artStage.style.background : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
   const c = contact.getBoundingClientRect(); if (c.top < H) { const come = reduced ? 1 : ramp(H, 0, c.top), h = Math.min((c.height - (small ? 270 : 300)) / 2, W * (small ? 0.62 : 0.4)); sayRows.forEach((r, i) => { const y = 70 + i * (h + 12); r.set(pad, y, W - pad * 2, Math.max(2, h * (0.15 + 0.85 * come)), greedy(r, y + c.top, h, i, t), dt); }); }
 };
 const measure = () => {
   const g = document.createElement('canvas').getContext('2d'); g.font = '900 200px Anybody'; CAP = g.measureText('H').actualBoundingBoxAscent / 200; const f = g.measureText('H'); TOP = 0.5 - (f.fontBoundingBoxAscent + f.fontBoundingBoxDescent) / 400 + f.fontBoundingBoxAscent / 200 - CAP;
-  [...nameRows, ...sayRows, ...joinRows].forEach((r) => r.measure()); merged.measure();
+  [...nameRows, ...sayRows, ...joinRows].forEach((r) => r.measure()); merged.measure(); layWall();
   drum.forEach((e) => { const fs = parseFloat(getComputedStyle(e).fontSize), axis = three(e.textContent), wd = Math.min(78, solve(axis, (about.firstElementChild.clientWidth - 2 * drum[0].parentElement.offsetLeft) / fs - 0.05)); e.style.fontVariationSettings = `"wdth" ${wd.toFixed(1)},"wght" 900`; }); shown = -1; front = -1;
   for (const [r, el] of [[artGL, art], [uiGL, ui]]) r?.setSize(innerWidth, el.firstElementChild.clientHeight, false); uiCam.aspect = innerWidth / innerHeight; uiCam.fov = phone() ? 78 : Math.max(36, 72 - uiCam.aspect * 18); uiCam.updateProjectionMatrix();
 };
