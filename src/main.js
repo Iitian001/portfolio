@@ -17,7 +17,7 @@ const pic = (name) => media[`./media/${name}.webp`];
 $('.me').src = pic('me');
 $('.before img').src = pic('before-rabbit'); $('.after img').src = pic('after-rabbit');
 $('.mail').textContent = site.email; $('.mail').href = `mailto:${site.email}`;
-$('.outs').innerHTML = `<a href="${site.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${site.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a>`;
+$('.outs').innerHTML = `<a href="${site.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${site.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a><a href="${site.instagram}" target="_blank" rel="noreferrer">Instagram</a>`;
 const merged = buildMerged($('.os'), openSource, pullUrl);
 $('.about').innerHTML = `<div class="stage"><h2 class="sr">Skills</h2><ul class="drum">${skills.map((k) => `<li>${k.name}</li>`).join('')}</ul><ul class="kinds" aria-hidden="true">${skillGroups.map((g) => `<li data-c="${g.color}">${g.name}</li>`).join('')}</ul></div>`;
 $('.certs').innerHTML = `<h2>Certificates</h2><div class="fan">${certificates.map((c, i) => { const t = `<img src="${pic(`cert${i + 1}`)}" alt="${c.title} certificate, ${c.issuer}"><span>${c.title}<small>${c.issuer}</small></span>`; return c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer">${t}</a>` : `<div>${t}</div>`; }).join('')}</div>`;

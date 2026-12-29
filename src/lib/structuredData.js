@@ -31,8 +31,8 @@ export const personSchema = () => ({
   address: { '@type': 'PostalAddress', addressCountry: site.location },
   // The accounts that prove this is the same person elsewhere. This is the
   // single most useful key here — it is how a search engine reconciles the
-  // GitHub and LinkedIn profiles with this site.
-  sameAs: [site.github, site.linkedin],
+  // GitHub, LinkedIn and Instagram profiles with this site.
+  sameAs: [site.github, site.linkedin, site.instagram],
   knowsAbout: skills.map((skill) => skill.name),
   // Only credentials with a public verification URL are asserted. Claiming one
   // that cannot be checked adds nothing a crawler can trust.
