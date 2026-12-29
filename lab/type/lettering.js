@@ -21,7 +21,7 @@ export const measureFont = () => {
   known.clear(); const g = document.createElement('canvas').getContext('2d'); g.font = '900 200px Anybody'; const f = g.measureText('H');
   font.CAP = f.actualBoundingBoxAscent / 200; font.TOP = 0.5 - (f.fontBoundingBoxAscent + f.fontBoundingBoxDescent) / 400 + f.fontBoundingBoxAscent / 200 - font.CAP;
 };
-export const mouse = { x: innerWidth * 0.2, y: innerHeight * 0.3, sx: 0, sy: 0, seen: false, at: -9 };
+export const mouse = { x: innerWidth * 0.2, y: innerHeight * 0.3, sx: 0, sy: 0, seen: false };
 
 export class Row {
   constructor(el, text = el.dataset.t) { this.el = el; this.grow = []; this.write(text); }

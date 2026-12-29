@@ -38,12 +38,23 @@
 .menu{background:#fff;color:#0a0a0b;box-shadow:0 1.2em 3em #0a0a0b40;border-radius:.5em;padding:.35em 0;font-stretch:90%}.menu div{padding:0 .9em;height:1.75em;display:flex;align-items:center}.menu hr{margin:.2em .9em;border:0;border-top:.07em solid #0a0a0b40}.menu .on{background:var(--hi);color:#fff}
 .cur svg{display:block;width:100%;fill:#0a0a0b;stroke:#fff;stroke-width:1.3}
 
+/* Skills on a drum, then the certificates themselves */
+.about{padding:0!important;height:520vh}.about .stage{background:var(--ink);perspective:110vw}
+.drum{position:absolute;left:var(--pad);top:50%;transform-style:preserve-3d;width:100%}
+.drum li{position:absolute;left:0;top:0;height:1em;margin-top:-.5em;white-space:nowrap;font-family:Anybody,Impact,sans-serif;font-weight:900;font-size:clamp(2.5rem,9.4vw,10.5rem);line-height:1;font-stretch:78%;letter-spacing:-.01em;backface-visibility:hidden;will-change:transform,opacity}
+.kinds{background:var(--ink);padding:12px 0 0 24px;position:absolute;right:var(--pad);bottom:36px;text-align:right;font-weight:600;font-size:clamp(1rem,1.45vw,1.35rem);line-height:1.5}.kinds li{opacity:.4;transition:opacity .3s,color .3s}.kinds .on{opacity:1;color:var(--red)}
+.certs{position:relative;background:#fff;color:var(--ink);padding:15vh var(--pad) 16vh}.certs h2{margin-bottom:6vh}
+.fan{display:flex;gap:10px;height:min(66vh,48vw)}.fan>*{position:relative;flex:1 1 0;overflow:hidden;text-decoration:none;background:#e9e8e6;transition:flex-grow .7s cubic-bezier(.2,.85,.2,1);display:block}.fan>.on{flex-grow:5.2}
+.fan img{position:absolute;left:50%;top:0;height:calc(100% - 92px);width:auto;max-width:none;translate:-50% 0;transition:opacity .5s}.fan>:not(.on) img{opacity:.55}
+.fan span{position:absolute;left:0;bottom:0;right:0;height:92px;padding:16px 18px;background:var(--ink);color:#fff;font-weight:600;line-height:1.25;overflow:hidden}.fan small{display:block;font-size:15px;font-weight:400;opacity:.75;margin-top:4px;white-space:nowrap}.fan>.on span{background:var(--red);color:var(--ink)}
+
 /* Every pinned scene is covered by the next one */
 main>section{position:relative}
-.art,.ui,.dive,.craft,.os,.about,.certs,.contact{margin-top:-100vh;margin-top:-100svh}
+.art,.ui,.dive,.craft,.os,.about,.certs{margin-top:-100vh;margin-top:-100svh}
 .stage::after{content:'';position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none;z-index:9}
 
 @media(max-width:759px){
+  .kinds{bottom:22px}.fan{flex-direction:column;height:auto;gap:14px}.fan>*{flex:none!important}.fan img{position:static;translate:none;width:100%;height:auto;opacity:1!important}.fan span{position:static;display:block;height:auto}
   .panel,.ticks{--foot:clamp(284px,38vh,320px)}.proj{top:58px;display:block;font-size:15px}.proj b{display:block;margin-bottom:4px}.demo{top:142px;bottom:calc(var(--foot) + 22px)}
   .foot{grid-template-columns:1fr;gap:12px}.foot h3{font-size:clamp(1.9rem,9vw,2.6rem)}.foot p{font-size:16px}.ref{margin-top:12px!important;gap:12px;font-size:14.5px!important}.foot .btn{padding:8px 14px;min-height:46px;font-size:15px}.foot .btn:hover{padding-inline:14px}.ticks{gap:3px;bottom:8px}.ticks .gap{margin-left:9px}
   .card b{font-size:1.25em}.ver u{font-size:3.6em}.cell u{font-size:1.9em}.chip u,.row-in u{font-size:1.15em}.res u{font-size:1.9em}.pill u{font-size:1em}.card code{font-size:.86em}.big span,.big i{font-size:1.15em}.agent span{font-size:1.12em}.agent small{font-size:.86em}.say-it{flex-wrap:wrap;gap:0 .6em;align-content:center}.say-it span{font-size:1.3em}.say-it b{width:100%}.count span{font-size:1.1em}.msg{padding:0 .6em}

@@ -53,6 +53,8 @@ header,.prompt,.art-end,.ui .stage,.dive .stage{opacity:.999}
 .craft-text{position:absolute;right:0;bottom:0;background:var(--paper);padding:26px 30px;width:min(100%,500px);display:grid;gap:12px}.craft-text h2{font-size:clamp(2.2rem,4vw,3.6rem)}
 .links{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}.craft-text .alt{background:var(--ink);color:#fff}
 
+.about{color:var(--paper)}
+
 @media(max-width:759px){
   body{font-size:17px}header{font-size:15px}.logo{font-size:17px}header nav a:nth-child(3){display:none}
   .me{height:60vh;height:60svh;bottom:82px}.cap{font-size:15px;bottom:14px;max-width:10.5em}

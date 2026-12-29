@@ -7,7 +7,7 @@ import { site } from '../../src/data/site.js';
 import { buildMerged } from './merged.js';
 import { $, $$, Row, clamp, greedy, lerp, measureFont, mouse, out, phone, ramp, reduced, solve, three, widthAt } from './lettering.js';
 import { buildDive } from './dive.js';
-import { buildDeck, buildLens, buildSay } from './scenes.js';
+import { buildSay } from './scenes.js';
 import './merged.css';
 import './scenes.css';
 
@@ -19,10 +19,12 @@ $('.before img').src = pic('before-rabbit'); $('.after img').src = pic('after-ra
 $('.mail').textContent = site.email; $('.mail').href = `mailto:${site.email}`;
 $('.outs').innerHTML = `<a href="${site.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${site.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a>`;
 const merged = buildMerged($('.os'), openSource, pullUrl);
-const lens = buildLens($('.about'), skillGroups, skills), deck = buildDeck($('.certs'), certificates, pic), say = buildSay($('.contact'), site.email), diver = buildDive($('.dive'));
+$('.about').innerHTML = `<div class="stage"><h2 class="sr">Skills</h2><ul class="drum">${skills.map((k) => `<li>${k.name}</li>`).join('')}</ul><ul class="kinds" aria-hidden="true">${skillGroups.map((g) => `<li data-c="${g.color}">${g.name}</li>`).join('')}</ul></div>`;
+$('.certs').innerHTML = `<h2>Certificates</h2><div class="fan">${certificates.map((c, i) => { const t = `<img src="${pic(`cert${i + 1}`)}" alt="${c.title} certificate, ${c.issuer}"><span>${c.title}<small>${c.issuer}</small></span>`; return c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer">${t}</a>` : `<div>${t}</div>`; }).join('')}</div>`;
+const say = buildSay($('.contact'), site.email), diver = buildDive($('.dive'));
 
 const nameRows = $$('.name .row').map((e) => new Row(e)), roleRows = $$('.role .row').map((e) => new Row(e)), joinRows = $$('.join .row').map((e) => new Row(e));
-addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; if (e.pointerType === 'mouse') { mouse.seen = true; mouse.at = state.time; } }, { passive: true });
+addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; if (e.pointerType === 'mouse') mouse.seen = true; }, { passive: true });
 
 // WebGL -----------------------------------------------------------------
 const webgl = (canvas) => { try { const r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 1.75)); return r; } catch { canvas.hidden = true; return null; } };
@@ -139,20 +141,29 @@ const drawOs = (p, t, dt) => {
 };
 merged.buttons.forEach((b, i) => b.addEventListener('click', () => { const [top, len] = span(os), y = top + ((i + 1.7) / merged.count) * len; if (lenis) lenis.scrollTo(y, { duration: 1.1 }); else scrollTo(0, y); }));
 
+// Skills on a drum: one size, one turn, the middle one lit
+const about = $('.about'), drum = $$('.drum li'), kinds = $$('.kinds li');
+const drawDrum = (p) => { const n = drum.length, pos = p * (n - 1), near = Math.round(pos), stepA = 360 / n, R = 3.6; drum.forEach((e, i) => { const a = ((((i - (reduced ? near : pos)) * stepA) % 360) + 540) % 360 - 180, v = Math.abs(a) < 88; e.style.visibility = v ? 'visible' : 'hidden'; if (!v) return; e.style.transform = `translateZ(${-R}em) rotateX(${(-a).toFixed(2)}deg) translateZ(${R}em)`; e.style.opacity = Math.max(0.06, Math.cos((a * Math.PI) / 180) ** 2.4 * (i === near ? 1 : 0.5)).toFixed(3); e.style.color = i === near ? '#ff3b14' : '#f3f2ef'; }); kinds.forEach((k) => k.classList.toggle('on', k.dataset.c === skills[near].color)); };
+
+// Certificates open as you reach them, or under the pointer
+const fan = $('.fan'), cards = [...fan.children]; let picked = -1; const pick = (i) => { if (i !== picked) { picked = i; cards.forEach((c, k) => c.classList.toggle('on', k === i)); } };
+cards.forEach((c, i) => { c.addEventListener('pointerenter', () => { fan.dataset.held = 1; pick(i); }); c.addEventListener('focus', () => pick(i)); }); fan.addEventListener('pointerleave', () => delete fan.dataset.held);
+const drawFan = () => { const r = fan.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || fan.dataset.held) return; pick(clamp(Math.floor(((innerHeight * 0.75 - r.top) / (innerHeight * 0.95)) * cards.length), 0, cards.length - 1)); };
+
 // Frame loop --------------------------------------------------------------
 const lenis = reduced ? null : new Lenis({ lerp: 0.11, anchors: true });
-const me = $('.me'), hero = $('.hero'), dive = $('.dive'), about = $('.about'), certs = $('.certs'), bands = $$('.bands div'), caps = $$('.cap'), contact = $('.contact');
-const head = $('header'), HEAD = [[hero, () => hero.dataset.tone ?? '#0a0a0b'], [art, () => art.dataset.tone ?? '#fff'], [ui, () => uiStage.style.color], [dive, diver.tone], [craft, () => '#0a0a0b'], [os, () => os.dataset.tone ?? '#fff'], [about, lens.tone], [certs, () => '#fff'], [contact, () => '#0a0a0b']];
+const me = $('.me'), hero = $('.hero'), dive = $('.dive'), certs = $('.certs'), bands = $$('.bands div'), caps = $$('.cap'), contact = $('.contact');
+const head = $('header'), HEAD = [[hero, () => hero.dataset.tone ?? '#0a0a0b'], [art, () => art.dataset.tone ?? '#fff'], [ui, () => uiStage.style.color], [dive, diver.tone], [craft, () => '#0a0a0b'], [os, () => os.dataset.tone ?? '#fff'], [about, () => '#fff'], [certs, () => '#0a0a0b'], [contact, () => '#0a0a0b']];
 // Pinned scenes run while they are pinned; their last screen is spent being covered by the next one,
 // and they stop drawing once it hides them completely.
-const pinned = [hero, art, ui, dive, craft, os, about, certs], covered = new Set(pinned);
+const pinned = [hero, art, ui, dive, craft, os, about], covered = new Set(pinned);
 const progress = (el) => { const r = el.getBoundingClientRect(); return [-r.top / Math.max(1, r.height - innerHeight * (covered.has(el) ? 2 : 1)), r.top < innerHeight && r.bottom > (covered.has(el) ? innerHeight : 0)]; };
 const span = (el) => { const r = el.getBoundingClientRect(); return [r.top + scrollY, Math.max(0, r.height - innerHeight * (covered.has(el) ? 2 : 1))]; };
 const cover = () => pinned.forEach((el) => { const r = el.getBoundingClientRect(), c = clamp((innerHeight * 2 - r.bottom) / innerHeight), st = el.firstElementChild; if (c === (st.c ?? 0)) return; st.c = c; st.style.transform = c && c < 1 && !reduced ? `translateY(${(-c * 16).toFixed(2)}%)` : ''; st.style.setProperty('--dim', (c * 0.55).toFixed(3)); });
 const state = { time: 0, start: 0, y: scrollY, vel: 0 };
 const step = (dt) => {
   state.time += dt; const t = state.time, W = innerWidth, H = hero.firstElementChild.clientHeight, small = phone(), pad = Math.max(10, W * 0.014);
-  state.vel = lerp(state.vel, (scrollY - state.y) / Math.max(dt, 0.001), 0.25); state.y = scrollY; if (Math.abs(state.vel) > 30) mouse.at = -9; mouse.sx = lerp(mouse.sx, mouse.x / W - 0.5, 1 - Math.exp(-dt * 5)); mouse.sy = lerp(mouse.sy, mouse.y / H - 0.5, 1 - Math.exp(-dt * 5));
+  state.vel = lerp(state.vel, (scrollY - state.y) / Math.max(dt, 0.001), 0.25); state.y = scrollY; mouse.sx = lerp(mouse.sx, mouse.x / W - 0.5, 1 - Math.exp(-dt * 5)); mouse.sy = lerp(mouse.sy, mouse.y / H - 0.5, 1 - Math.exp(-dt * 5));
   const [hp, hv] = progress(hero);
   if (hv) {
     const q = clamp(hp), intro = reduced ? 1 : out(t / 1.5), gap2 = small ? 0 : Math.min(W * 0.36, H * 0.565), gap1 = small ? 0 : H * 0.3, h1 = small ? H * 0.16 : H * 0.38, h2 = small ? H * 0.16 : H * 0.42, y1 = small ? 64 : 62, y2 = small ? y1 + h1 + 10 : H - h2 - (small ? 0 : 76);
@@ -169,12 +180,13 @@ const step = (dt) => {
     caps.forEach((c) => { c.style.opacity = (1 - ramp(0.02, 0.1, q)) * ramp(0.8, 1.6, reduced ? 9 : t); });
   }
   let [p, v] = progress(art); if (v) drawArt(clamp(p), t, state.vel); [p, v] = progress(ui); if (v) drawUi(clamp(p), dt, state.vel); [p, v] = progress(dive); if (v) diver.draw(p, t, dt, mouse); else diver.reset(); [p, v] = progress(craft); if (v) drawCraft(clamp(p), dt);
-  [p, v] = progress(os); if (v) drawOs(clamp(p), t, dt); [p, v] = progress(about); if (v) lens.draw(clamp(p), t, dt); [p, v] = progress(certs); if (v) deck.draw(clamp(p)); cover();
-  const tone = HEAD.findLast(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : tone?.[0] === art ? artStage.style.background : tone?.[0] === dive ? diver.ground() : tone?.[0] === about ? lens.ground() : tone?.[0] === hero ? hero.dataset.ground : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
+  [p, v] = progress(os); if (v) drawOs(clamp(p), t, dt); [p, v] = progress(about); if (v) drawDrum(clamp(p)); drawFan(); cover();
+  const tone = HEAD.findLast(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : tone?.[0] === art ? artStage.style.background : tone?.[0] === dive ? diver.ground() : tone?.[0] === hero ? hero.dataset.ground : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
   const c = contact.getBoundingClientRect(); if (c.top < H) say.draw(reduced ? 1 : ramp(H, H * 0.1, c.top), t, dt);
 };
 const measure = () => {
-  measureFont(); [...nameRows, ...roleRows, ...joinRows].forEach((r) => r.measure()); merged.measure(); say.measure(); layWall(); shown = -1; front = -1;
+  measureFont(); [...nameRows, ...roleRows, ...joinRows].forEach((r) => r.measure()); merged.measure(); say.measure(); layWall();
+  drum.forEach((e) => { const fs = parseFloat(getComputedStyle(e).fontSize), axis = three(e.textContent), wd = Math.min(78, solve(axis, (about.firstElementChild.clientWidth - 2 * drum[0].parentElement.offsetLeft) / fs - 0.05)); e.style.fontVariationSettings = `"wdth" ${wd.toFixed(1)},"wght" 900`; }); shown = -1; front = -1;
   for (const [r, el] of [[artGL, art], [uiGL, ui]]) r?.setSize(innerWidth, el.firstElementChild.clientHeight, false); uiCam.aspect = innerWidth / innerHeight; uiCam.fov = phone() ? 78 : Math.max(36, 72 - uiCam.aspect * 18); uiCam.updateProjectionMatrix();
 };
 let last = 0, manual = false, wide = 0;
