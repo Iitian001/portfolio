@@ -23,13 +23,8 @@ describe('open source', () => {
     expect(new Set(keys).size).toBe(mergedCount);
     for (const { pulls } of openSource) expect(pulls.map((p) => p.date)).toEqual(pulls.map((p) => p.date).sort().reverse());
   });
-  // merged.js draws one scene per pull request, keyed by number
-  it('has a scene for every pull request', () => {
-    const scenes = readFileSync('src/merged.js', 'utf8');
-    for (const { repo, pulls } of openSource) for (const p of pulls) {
-      expect(scenes).toContain(String(p.number));
-      expect(pullUrl(repo, p.number)).toBe(`https://github.com/${repo}/pull/${p.number}`);
-    }
+  it('links each one to its own page on GitHub', () => {
+    for (const { repo, pulls } of openSource) for (const p of pulls) expect(pullUrl(repo, p.number)).toBe(`https://github.com/${repo}/pull/${p.number}`);
   });
 });
 

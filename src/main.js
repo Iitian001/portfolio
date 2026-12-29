@@ -1,195 +1,126 @@
 import * as THREE from 'three';
 import Lenis from 'lenis';
-import { openSource, pullUrl } from './data/openSource.js';
-import { skillGroups, skills } from './data/skills.js';
+import scene from './building/scene.json';
+import { buildBuilding, buildMirror, glow } from './building.js';
+import { buildExhibits } from './exhibits.js';
+import { makePath } from './path.js';
+import { buildPost } from './post.js';
 import { certificates } from './data/certificates.js';
+import { openSource, pullUrl } from './data/openSource.js';
 import { site } from './data/site.js';
-import { buildMerged } from './merged.js';
-import { $, $$, Row, clamp, greedy, lerp, measureFont, mouse, out, phone, ramp, reduced, solve, three, widthAt } from './lettering.js';
-import { buildDive } from './dive.js';
-import { buildSay } from './say.js';
-import './styles/merged.css';
-import './styles/scenes.css';
 
-const media = import.meta.glob('./media/*.webp', { eager: true, import: 'default', query: '?url' });
-const pic = (name) => media[`./media/${name}.webp`];
-// Content ---------------------------------------------------------------
-$('.me').src = pic('me');
-$('.before img').src = pic('before-rabbit'); $('.after img').src = pic('after-rabbit');
-$('.mail').textContent = site.email; $('.mail').href = `mailto:${site.email}`;
-$('.outs').innerHTML = `<a href="${site.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${site.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a>`;
-const merged = buildMerged($('.os'), openSource, pullUrl);
-$('.about').innerHTML = `<div class="stage"><h2 class="sr">Skills</h2><ul class="drum">${skills.map((k) => `<li>${k.name}</li>`).join('')}</ul><ul class="kinds" aria-hidden="true">${skillGroups.map((g) => `<li data-c="${g.color}">${g.name}</li>`).join('')}</ul></div>`;
-$('.certs').innerHTML = `<h2>Certificates</h2><div class="fan">${certificates.map((c, i) => { const t = `<img src="${pic(`cert${i + 1}`)}" alt="${c.title} certificate, ${c.issuer}"><span>${c.title}<small>${c.issuer}</small></span>`; return c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer">${t}</a>` : `<div>${t}</div>`; }).join('')}</div>`;
-const say = buildSay($('.contact'), site), diver = buildDive($('.dive'));
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches, caps = $$('main > section'), main = $('main'), canvas = $('canvas'), hash = location.hash.slice(1);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ease = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
-const nameRows = $$('.name .row').map((e) => new Row(e)), roleRows = $$('.role .row').map((e) => new Row(e)), joinRows = $$('.join .row').map((e) => new Row(e));
-addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; if (e.pointerType === 'mouse') mouse.seen = true; }, { passive: true });
+// Lists that come from the data files
+$('.pulls').innerHTML = openSource.flatMap((o) => o.pulls.map((p) => `<li><a href="${pullUrl(o.repo, p.number)}" target="_blank" rel="noreferrer">${o.name}: ${p.title}</a></li>`)).join('');
+$('.certs').innerHTML = certificates.map((c) => `<li>${c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer">${c.title}</a>` : c.title}<span>${c.issuer}</span></li>`).join('');
 
-// WebGL -----------------------------------------------------------------
-const webgl = (canvas) => { try { const r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 1.75)); return r; } catch { canvas.hidden = true; return null; } };
-const loader = new THREE.TextureLoader();
-const load = (name) => { const t = loader.load(pic(name)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const gl = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { return null; } })();
+if (gl) start(); else root.classList.add('flat');
 
-// ArtBloom: a real prompt types itself, its cursor becomes a blade, and the
-// blade sweeps the finished picture in. The last one turns out to be one of many.
-const prompts = [
-  ['A stunning aerial drone shot of a crystal clear turquoise cenote in Tulum, Mexico.', 'hero-306', 2 / 3, '#063f37', '#fff'],
-  ['A delicate watercolor painting of a peaceful Japanese zen garden in autumn.', 'hero-266', 2 / 3, '#ead9c4', '#0a0a0b'],
-  ['A cyberpunk samurai wielding a glowing katana in a neon city, 90s retro anime aesthetic', 'hero-296', 2 / 3, '#35106b', '#fff'],
-  ['Hyper-realistic product photograph of a single slim unbranded aluminium soda can', 'hero-29', 1, '#ff9d63', '#0a0a0b'],
-];
-const LAST = prompts.length - 1, WALL = ['63', '142', 'serum', '88', '222', '234', '86', '254', null, '309', '278', '110', '259', '64', '33', 'bottle', '13', '297', '84', '69', '42', '51', '157', '345', 'detective'];
-const art = $('.art'), artStage = art.firstElementChild, promptEl = $('.prompt'), blade = $('.blade'), artEnd = $('.art-end'), artGL = webgl($('canvas', art)), artScene = new THREE.Scene(), flat = new THREE.Camera(), plane = new THREE.PlaneGeometry(1, 1, 1, 24);
-const shared = { view: { value: new THREE.Vector2() }, time: { value: 0 }, bend: { value: 0 } };
-const quad = (tex, asp) => {
-  const m = new THREE.Mesh(plane, new THREE.ShaderMaterial({
-    depthTest: false, uniforms: { ...shared, map: { value: tex }, asp: { value: asp }, rect: { value: new THREE.Vector4() }, edge: { value: 1 }, down: { value: 0 }, zoom: { value: 1 }, dim: { value: 1 } },
-    vertexShader: 'uniform vec4 rect; uniform vec2 view; uniform float bend; varying vec2 v; void main(){ v = uv; vec2 p = rect.xy + vec2(uv.x, 1. - uv.y) * rect.zw; float s = p.x / view.x - .5; p.y += (s * s - .08) * bend * view.y; gl_Position = vec4(p.x / view.x * 2. - 1., 1. - p.y / view.y * 2., 0., 1.); }',
-    // Behind the blade the picture starts as soft colour and settles into focus.
-    fragmentShader: `uniform sampler2D map; uniform vec4 rect; uniform float asp, edge, down, zoom, time, dim; varying vec2 v;
-      void main(){ float along = mix(v.x, 1. - v.y, down); if (along > edge) discard;
-        float soft = 1. - smoothstep(0., .62, edge * 1.62 - along); soft *= soft;
-        float ra = rect.z / rect.w; vec2 fit = ra > asp ? vec2(1., asp / ra) : vec2(ra / asp, 1.); vec2 q = (v - .5) * fit * zoom + .5;
-        q += soft * .05 * vec2(sin(v.y * 9. + time * 1.3) + sin(v.y * 23. - time), cos(v.x * 8. - time)) * fit;
-        vec3 c;
-        if (soft < .002) c = texture2D(map, q).rgb;
-        else { c = vec3(0.); float w = 0.; for (int i = 0; i < 28; i++) { float f = (float(i) + .5) / 28., a = float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * sqrt(f) * soft * .13; float g = 1.15 - f; c += textureLod(map, clamp(q + o * vec2(1., asp), .002, .998), soft * 6.).rgb * g; w += g; } c /= w; }
-        gl_FragColor = vec4(c * dim, 1.);
-        #include <colorspace_fragment>
-      }`,
-  }));
-  m.frustumCulled = false; artScene.add(m); return m;
-};
-const heroes = prompts.map((p) => quad(load(p[1]), p[2]));
-const stacked = () => phone() || innerWidth < innerHeight;
-const tiles = [], wallTex = new Map(), wallCols = () => (innerWidth / innerHeight < 1.2 ? 3 : 5); let star = null;
-const wallTile = (name, col) => { const own = name === null, m = quad(own ? heroes[LAST].material.uniforms.map.value : null, 1), tl = { m, col, asp: 1 }; if (own) star = tl;
-  else { if (!wallTex.has(name)) wallTex.set(name, new Promise((ok) => { loader.load(pic(`wall-${name}`), (tx) => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; ok(tx); }); })); wallTex.get(name).then((tx) => { tl.asp = tx.image.width / tx.image.height; m.material.uniforms.asp.value = tl.asp; m.material.uniforms.map.value = tx; }); }
-  m.renderOrder = own ? 3 : 2; m.visible = false; tiles.push(tl); };
-const layWall = () => { tiles.splice(0).forEach((x) => artScene.remove(x.m)); star = null; const nc = wallCols(); WALL.forEach((n, i) => wallTile(n, i % nc)); };
-let shown = -1, spots = [], letters = [], typed = -1, frame = [0, 0, 1, 1];
-const setPrompt = (k) => {
-  if (shown === k) return; shown = k; const W = innerWidth, H = artStage.clientHeight, small = stacked();
-  frame = small ? [0, H * 0.44, W, H * 0.56] : [W * 0.45, 0, W * 0.55, H]; promptEl.style.width = small ? '100%' : `${frame[0]}px`; promptEl.style.height = small ? `${frame[1]}px` : '';
-  promptEl.innerHTML = `<span>${prompts[k][0].split(' ').map((w) => `<em>${[...w].map((c) => `<i>${c}</i>`).join('')}</em>`).join('<i> </i>')}</span>`; letters = $$('i', promptEl);
-  const span = promptEl.firstChild, cs = getComputedStyle(promptEl), bh = promptEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), bw = promptEl.clientWidth - 2 * parseFloat(cs.paddingLeft);
-  let lo = 14, hi = 220; for (let q = 0; q < 12; q++) { const m = (lo + hi) / 2; promptEl.style.fontSize = `${m}px`; if (span.offsetHeight < bh && span.scrollWidth <= bw + 1 && $$('em', span).every((e) => e.offsetWidth <= bw)) lo = m; else hi = m; } promptEl.style.fontSize = `${lo}px`;
-  const o = artStage.getBoundingClientRect(), tx = promptEl.getBoundingClientRect().left - o.left; spots = letters.map((l) => { const r = l.getBoundingClientRect(); return [r.right - o.left - tx, r.top - o.top, r.height]; }); typed = -1;
-};
-const inkA = new THREE.Color(), inkB = new THREE.Color();
-const drawArt = (p, time, vel) => {
-  const W = innerWidth, H = artStage.clientHeight, small = stacked(), s = p * (LAST + 2.7), k = Math.min(LAST, Math.floor(s)), f = Math.min(1, s - k), out4 = s - LAST - 1, wallOn = out4 >= 0; setPrompt(k);
-  const [fx, fy, fw, fh] = frame, n = Math.round(clamp(f / 0.36) * letters.length); if (n !== typed) { typed = n; letters.forEach((l, i) => l.classList.toggle('on', i < n)); }
-  const fly = ramp(0.37, 0.47, f), open = reduced ? (f > 0.4 ? 1 : 0) : ramp(0.46, 0.8, f), gone = ramp(0, 0.34, out4), base = inkA.set(k ? prompts[k - 1][3] : '#0a0a0b').lerp(inkB.set(prompts[k][3]), ramp(0.4, 0.62, f)).getHexString();
-  const ink = f > 0.51 || k === 0 ? (f > 0.51 ? prompts[k][4] : '#fff') : prompts[k - 1][4]; promptEl.style.color = ink; blade.style.color = open > 0.02 ? '#fff' : ink; art.dataset.tone = ink;
-  artStage.style.background = promptEl.style.background = `#${base}`; promptEl.style.transform = small ? `translateY(${-gone * 101}%)` : `translateX(${-gone * 101}%)`;
-  // The cursor blinks at the end of the line, then grows into the blade
-  const [cx, cy, ch] = spots[Math.max(0, n - 1)] ?? [0, 0, 60], bw = Math.max(4, ch * 0.075), on = f < 0.36 || fly > 0 || Math.sin(time * 9) > -0.2, thick = Math.max(6, W * 0.007) * (1 - ramp(0.9, 1, open));
-  const to = small ? [0, fy + open * fh, W, thick] : [fx + open * fw, 0, thick, H]; blade.style.transform = `translate(${lerp(cx + 4, to[0], fly).toFixed(1)}px,${lerp(cy + ch * 0.12, to[1], fly).toFixed(1)}px) scale(${lerp(on ? bw : 0, to[2], fly).toFixed(1)},${lerp(ch * 0.78, to[3], fly).toFixed(1)})`; blade.style.visibility = wallOn || open > 0.995 ? 'hidden' : 'visible';
-  const strip = ramp(0.62, 1, out4); artEnd.style.visibility = strip > 0 ? 'visible' : 'hidden'; artEnd.style.transform = `translateY(${((1 - strip) * 101).toFixed(2)}%)`;
-  if (!artGL) return;
-  shared.view.value.set(W, H); shared.time.value = time; shared.bend.value = wallOn && !reduced ? lerp(shared.bend.value, clamp(vel / 16000, -0.16, 0.16), 0.15) : 0;
-  heroes.forEach((m, i) => { const u = m.material.uniforms; m.visible = !wallOn && (i === k || i === k - 1) && (i < k || open > 0); m.renderOrder = i === k ? 1 : 0; u.rect.value.set(fx, fy, fw, fh); u.edge.value = i < k ? 1 : open; u.down.value = small ? 1 : 0; u.zoom.value = i < k ? 0.94 - open * 0.08 : lerp(0.8, i === LAST ? 1 : 0.94, open); });
-  if (wallOn) {
-    const nc = wallCols(), gap = small ? 8 : 14, tw = (W - gap * (nc + 1)) / nc, e = reduced ? 1 : ramp(0, 0.8, out4), drift = (out4 * 0.16 + time * 0.006) * H, hs = [];
-    tiles.forEach((x) => { x.h = tw / x.asp; x.y = hs[x.col] ?? 0; hs[x.col] = x.y + x.h + gap; });
-    const X = (x) => gap + x.col * (tw + gap) + tw / 2;
-    // A tile only wraps round once it is fully above the top edge
-    const Y = (x) => { const L = hs[x.col], off = tw * 1.55, dir = x.col % 2 ? 1 : -1, mine = x.col === star.col, shift = mine ? H * 0.3 - star.y : x.col * 137; return (((x.y + shift + dir * drift * (mine ? e : 1) + off) % L) + L) % L - off + x.h / 2; };
-    const z = Math.max(fw / tw, fh / star.h) ** (1 - e), hx = X(star), hy = Y(star), ax = lerp(fx + fw / 2, hx, e), ay = lerp(fy + fh / 2, hy, e);
-    tiles.forEach((x) => { const w = tw * z, h = x.h * z, u = x.m.material.uniforms; u.rect.value.set(ax + (X(x) - hx) * z - w / 2, ay + (Y(x) - hy) * z - h / 2, w, h); x.m.visible = true; });
-  } else tiles.forEach((x) => { x.m.visible = false; });
-  artGL.render(artScene, flat);
-};
+async function start() {
+  gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping; gl.setClearColor(0x010206, 1); gl.info.autoReset = false;
+  root.classList.add('live');
+  const manager = new THREE.LoadingManager(), loader = new THREE.TextureLoader(manager), bar = $('.wait i'); let first = true;
+  manager.onProgress = (_, n, all) => { if (first) bar.style.transform = `scaleX(${n / all})`; };
+  const upload = [], tune = (t, light) => { t.colorSpace = light ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = light ? 4 : 8; t.generateMipmaps = !light; t.minFilter = light ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; return t; };
+  // Light textures come back at once and fill in; pictures come back when ready
+  const texture = (url, light) => (light ? tune(loader.load(url), true) : new Promise((ok) => { loader.load(url, (t) => { upload.push([tune(t), ok]); }); }));
+  await Promise.all([document.fonts.load('700 40px "Familjen Grotesk"'), document.fonts.load('500 40px "Familjen Grotesk"')]).catch(() => {});
 
-// ui.artbloom: real templates on the inside of a cylinder -----------------
-const temps = [['sprig', 'Sprig', '#a8d94c'], ['assembly', 'Assembly', '#2233ff'], ['the-descent', 'The Descent', '#35b6d0'], ['developer-room', 'Developer Room', '#5b2a8c'], ['folio', 'Folio', '#d9b999'], ['umbra', 'Umbra', '#15131c'], ['solstice', 'Solstice', '#b5532a'], ['monolith-atelier', 'Monolith Atelier', '#d5c5b0'], ['sillage', 'Sillage', '#12303a'], ['momentum', 'Momentum', '#6d5dff']];
-const LIGHT = ['sprig', 'the-descent', 'folio', 'monolith-atelier'];
-const ui = $('.ui'), uiStage = $('.stage', ui), uiName = $('.ui-name'), uiGL = webgl($('canvas', ui)), uiScene = new THREE.Scene(), uiCam = new THREE.PerspectiveCamera(46, 1, 0.1, 60), ringG = new THREE.Group(), STEP = 0.66, R = 9;
-uiScene.add(ringG); const speed = { value: 0 };
-temps.forEach(([id], i) => {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 40, 20), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { map: { value: load(`t-${id}`) }, a0: { value: -i * STEP }, turn: { value: 0 }, speed, wide: { value: 0.6 } },
-    vertexShader: `uniform float a0, turn, speed, wide; varying vec2 v; varying float d; void main(){ v = uv; float a = a0 + turn + (.5 - uv.x) * wide; float h = wide * ${R}. * .625; vec3 p = vec3(-sin(a) * ${R}., (uv.y - .5) * h, -cos(a) * ${R}.); d = a; p.y += sin(a * 2.2) * speed * 1.1 + abs(speed) * 1.1 + abs(a) * abs(a) * .25 * (uv.y - .5); p.z += abs(speed) * 1.4 * cos(a); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-    fragmentShader: 'uniform sampler2D map; uniform float speed; varying vec2 v; varying float d; void main(){ float s = speed * .006; vec3 c = vec3(texture2D(map, v + vec2(s, 0.)).r, texture2D(map, v).g, texture2D(map, v - vec2(s, 0.)).b); gl_FragColor = vec4(c * (1. - min(max(abs(d) - .25, 0.) * .3, .3)), 1.);\n#include <colorspace_fragment>\n}' }));
-  m.frustumCulled = false; ringG.add(m);
-});
-let front = -1, nameAt = 1, uiPos = 0; const colA = new THREE.Color(), colB = new THREE.Color();
-const drawUi = (p, dt, vel) => {
-  const target = ramp(0, 1, p) * 0.25 * (temps.length - 1) + p * 0.75 * (temps.length - 1); uiPos = reduced ? Math.round(target) : target; speed.value = reduced ? 0 : lerp(speed.value, clamp(vel / 3800, -1, 1), 1 - Math.exp(-dt * 7));
-  const near = clamp(Math.round(uiPos), 0, temps.length - 1), i = Math.min(temps.length - 2, Math.floor(uiPos));
-  colA.set(temps[i][2]).lerp(colB.set(temps[i + 1][2]), ramp(0.3, 0.7, uiPos - i)); uiStage.style.background = `#${colA.getHexString()}`; const light = LIGHT.includes(temps[near][0]); uiStage.style.color = light ? '#0a0a0b' : '#fff';
-  if (near !== front) { front = near; nameAt = 0; const [id, name] = temps[near]; uiName.href = `https://ui.artbloom.tech/artbloom/templates/${id}`; uiName.firstChild.textContent = name; uiName.dataset.a = three(name).join(); }
-  nameAt = Math.min(1, nameAt + dt * 1.6);
-  const axis = uiName.dataset.a.split(',').map(Number), fs = uiName.clientHeight || 1, room = (innerWidth * 0.94) / fs, wd = solve(axis, room), adv = widthAt(axis, wd), fit = Math.min(1, room / adv), e = reduced ? 1 : out(nameAt);
-  uiName.firstChild.style.fontVariationSettings = `"wdth" ${lerp(50, wd, e).toFixed(1)},"wght" 900`; uiName.firstChild.style.transform = `translateX(-50%) scale(${fit.toFixed(3)},${(e * (0.7 + 0.3 * fit)).toFixed(3)})`;
-  if (!uiGL) return; ringG.children.forEach((m) => { m.material.uniforms.turn.value = uiPos * STEP; m.visible = Math.abs(m.material.uniforms.a0.value + uiPos * STEP) < 1.5; }); uiCam.position.y = phone() ? -0.95 : -1; uiGL.render(uiScene, uiCam);
-};
-ui.addEventListener('click', (e) => { if (!e.target.closest('a') && uiName.href) { const y = (e.clientY / innerHeight - 0.45) ** 2; if (y < 0.08 && Math.abs(e.clientX / innerWidth - 0.5) < 0.32) uiName.click(); } });
+  const world = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, 0.08, 900), path = makePath(), { rooms, passages } = buildBuilding(world, texture), ex = buildExhibits(rooms, texture), mirror = buildMirror(), post = buildPost();
+  const state = { time: 0, s: 0, sv: 0, want: false, off: 0, rise: 0, along: 0, power: 0, intro: still ? 1 : 0, scale: 1, ax: 0, ay: 0 };
+  const pos = new THREE.Vector3(), look = new THREE.Vector3(), pt = { x: 0, y: 0, sx: 0, sy: 0 }, up = new THREE.Vector3(); let VW = 1, VH = 1, base = 1;
 
-// Design Craft: the same sentence before and after -------------------------
-const craft = $('.craft'), after = $('.after'), edge = $('.edge'); let held = null;
-craft.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && e.clientY < innerHeight * 0.9 && !e.target.closest('.craft-text')) held = e.clientX / innerWidth; }); craft.addEventListener('pointerleave', () => { held = null; });
-let cut = 0; const drawCraft = (p, dt) => { const auto = ramp(0.12, 0.72, p); cut = lerp(cut, held !== null && auto > 0.03 ? held : auto, 1 - Math.exp(-dt * 8)); after.style.clipPath = `inset(0 ${(100 - cut * 100).toFixed(2)}% 0 0)`; edge.style.transform = `translateX(${(cut * innerWidth).toFixed(1)}px)`; };
+  const lenis = still ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, anchors: false });
+  // A link into a room lands where its caption and exhibit are both in view
+  const go = (id, quick) => { const c = caps.find((x) => x.id === id), y = Math.min(path.total, path.ids[id] + Number(c.dataset.rest ?? 0)) * VH; if (lenis && !quick) lenis.scrollTo(y, { duration: 2.6, easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2) }); else { lenis?.scrollTo(y, { immediate: true, force: true }); scrollTo(0, y); state.s = y / VH; } };
 
-// Merged: two halves of the word slam together, then the changes play one by one
-const os = $('.os');
-const drawOs = (p, t, dt) => {
-  const now = merged.draw(p * (merged.count - 0.001), t, reduced), W = innerWidth, H = innerHeight, pad = Math.max(10, W * 0.014); os.dataset.tone = now.tone;
-  if (now.k === 0) { const enter = 1 - clamp(os.getBoundingClientRect().top / H), hit = reduced ? 1 : (enter * 0.62 + clamp(now.f / 0.3) * 0.38) ** 2, after = reduced ? 9 : (now.f - 0.3) * 9, h = Math.min(H * 0.6, W * (phone() ? 0.62 : 0.42)), half = (W - pad * 2) / 2, y = phone() ? H * 0.16 : H * 0.1, squash = after > 0 ? Math.exp(-after * 1.4) * Math.cos(after * 5) : 0;
-    joinRows.forEach((r, i) => { const w = half - 3; r.set(i ? W - pad - w + (1 - hit) * W * 0.5 : pad - (1 - hit) * W * 0.5, y, w, h, (k) => 1 + (i ? 2 - k : k) * -0.32 * squash + 0.25 * Math.max(0, Math.sin(t * 1.2 - k - i * 3)) ** 3, dt); }); $('.intro p').style.opacity = ramp(0.24, 0.4, reduced ? 1 : now.f + 0.001); }
-};
-merged.buttons.forEach((b, i) => b.addEventListener('click', () => { const [top, len] = span(os), y = top + ((i + 1.7) / merged.count) * len; if (lenis) lenis.scrollTo(y, { duration: 1.1 }); else scrollTo(0, y); }));
-
-// Skills on a drum: one size, one turn, the middle one lit
-const about = $('.about'), drum = $$('.drum li'), kinds = $$('.kinds li');
-const drawDrum = (p) => { const n = drum.length, pos = p * (n - 1), near = Math.round(pos), stepA = 360 / n, R = 3.6; drum.forEach((e, i) => { const a = ((((i - (reduced ? near : pos)) * stepA) % 360) + 540) % 360 - 180, v = Math.abs(a) < 88; e.style.visibility = v ? 'visible' : 'hidden'; if (!v) return; e.style.transform = `translateZ(${-R}em) rotateX(${(-a).toFixed(2)}deg) translateZ(${R}em)`; e.style.opacity = Math.max(0.06, Math.cos((a * Math.PI) / 180) ** 2.4 * (i === near ? 1 : 0.5)).toFixed(3); e.style.color = i === near ? '#ff3b14' : '#f3f2ef'; }); kinds.forEach((k) => k.classList.toggle('on', k.dataset.c === skills[near].color)); };
-
-// Certificates open as you reach them, or under the pointer
-const fan = $('.fan'), cards = [...fan.children]; let picked = -1; const pick = (i) => { if (i !== picked) { picked = i; cards.forEach((c, k) => c.classList.toggle('on', k === i)); } };
-cards.forEach((c, i) => { c.addEventListener('pointerenter', () => { fan.dataset.held = 1; pick(i); }); c.addEventListener('focus', () => pick(i)); }); fan.addEventListener('pointerleave', () => delete fan.dataset.held);
-const drawFan = () => { const r = fan.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || fan.dataset.held) return; pick(clamp(Math.floor(((innerHeight * 0.75 - r.top) / (innerHeight * 0.95)) * cards.length), 0, cards.length - 1)); };
-
-// Frame loop --------------------------------------------------------------
-const lenis = reduced ? null : new Lenis({ lerp: 0.11, anchors: true });
-const me = $('.me'), hero = $('.hero'), dive = $('.dive'), certs = $('.certs'), bands = $$('.bands div'), caps = $$('.cap'), contact = $('.contact');
-const head = $('header'), HEAD = [[hero, () => hero.dataset.tone ?? '#0a0a0b'], [art, () => art.dataset.tone ?? '#fff'], [ui, () => uiStage.style.color], [dive, diver.tone], [craft, () => '#0a0a0b'], [os, () => os.dataset.tone ?? '#fff'], [about, () => '#fff'], [certs, () => '#0a0a0b'], [contact, () => '#0a0a0b']];
-// Pinned scenes run while they are pinned; their last screen is spent being covered by the next one,
-// and they stop drawing once it hides them completely.
-const pinned = [hero, art, ui, dive, craft, os, about], covered = new Set(pinned);
-const progress = (el) => { const r = el.getBoundingClientRect(); return [-r.top / Math.max(1, r.height - innerHeight * (covered.has(el) ? 2 : 1)), r.top < innerHeight && r.bottom > (covered.has(el) ? innerHeight : 0)]; };
-const span = (el) => { const r = el.getBoundingClientRect(); return [r.top + scrollY, Math.max(0, r.height - innerHeight * (covered.has(el) ? 2 : 1))]; };
-const cover = () => pinned.forEach((el) => { const r = el.getBoundingClientRect(), c = clamp((innerHeight * 2 - r.bottom) / innerHeight), st = el.firstElementChild; if (c === (st.c ?? 0)) return; st.c = c; st.style.transform = c && c < 1 && !reduced ? `translateY(${(-c * 16).toFixed(2)}%)` : ''; st.style.setProperty('--dim', (c * 0.55).toFixed(3)); });
-const state = { time: 0, start: 0, y: scrollY, vel: 0 };
-const step = (dt) => {
-  state.time += dt; const t = state.time, W = innerWidth, H = hero.firstElementChild.clientHeight, small = phone(), pad = Math.max(10, W * 0.014);
-  state.vel = lerp(state.vel, (scrollY - state.y) / Math.max(dt, 0.001), 0.25); state.y = scrollY; mouse.sx = lerp(mouse.sx, mouse.x / W - 0.5, 1 - Math.exp(-dt * 5)); mouse.sy = lerp(mouse.sy, mouse.y / H - 0.5, 1 - Math.exp(-dt * 5));
-  const [hp, hv] = progress(hero);
-  if (hv) {
-    const q = clamp(hp), intro = reduced ? 1 : out(t / 1.5), gap2 = small ? 0 : Math.min(W * 0.36, H * 0.565), gap1 = small ? 0 : H * 0.3, both = H * 0.97 - 138, h1 = small ? H * 0.16 : both * 0.475, h2 = small ? H * 0.16 : both * 0.525, y1 = small ? 64 : 62, y2 = small ? y1 + h1 + 10 : H - h2 - (small ? 0 : 76);
-    // Act two: three bands rise and squash the name flat against the top
-    const rest = small ? [0, 0.165, 0.275] : [0, 0.335, 0.655], tops = rest.map((r, i) => lerp(H + 2, r * H, reduced ? +(q > 0.4) : ramp(0.06 + i * 0.17, 0.52 + i * 0.17, q))), sq = clamp(tops[0] / H), edges = [...tops, small ? H * 0.415 : H];
-    [[0, 0, gap1, y1, h1], [1, 1, gap1, y1, h1], [2, 0, gap2, y2, h2], [3, 1, gap2, y2, h2]].forEach(([i, right, gap, y, h]) => {
-      const w = (W - gap) / 2 - pad - (gap ? 6 : 2), rise = reduced ? 1 : out((t - 0.12 * i) / 1.3), hh = Math.max(2, h * rise) * sq;
-      nameRows[i].el.style.visibility = sq < 0.03 ? 'hidden' : 'visible'; if (sq >= 0.03) nameRows[i].set(right ? W - pad - w : pad, i < 2 ? y * sq : y * sq + h * sq - hh, w, Math.max(2, hh), greedy(nameRows[i], y, h, i * 0.9, t), dt);
-    });
-    bands.forEach((b, i) => { b.style.transform = `translateY(${tops[i].toFixed(1)}px)`; const m = Math.max(small ? 9 : 14, H * 0.02), y = tops[i] + m, bottom = Math.min(edges[i + 1], tops[i] + H * 0.4) - m, h = bottom - y, gap = small ? (i === 2 ? H * 0.15 : 0) : [0.235, 0.5, 0.56][i] * H;
-      [0, 1].forEach((side) => { const r = roleRows[i * 2 + side], on = tops[i] < H - 4 && h > 6, w = (W - gap) / 2 - pad - (gap ? 8 : 2); r.el.style.visibility = on ? 'visible' : 'hidden'; if (on) r.set(side ? W - pad - w : pad, y, w, h, greedy(r, y, h, i + side, t), dt); }); });
-    const two = tops[0] < 30; hero.dataset.tone = two ? '#fff' : '#0a0a0b'; hero.dataset.ground = two ? '#1f2fff' : '';
-    me.style.transform = `translate(${(-mouse.sx * 16).toFixed(1)}px,${((1 - intro) * H).toFixed(1)}px) scale(${1 + ramp(0, 1, q) * 0.03})`;
-    caps.forEach((c) => { c.style.opacity = (1 - ramp(0.02, 0.1, q)) * ramp(0.8, 1.6, reduced ? 9 : t); });
+  const size = () => { gl.setPixelRatio(1); const w = Math.round(VW * base * state.scale), h = Math.round(VH * base * state.scale); gl.setSize(w, h, false); post.resize(w, h); mirror.resize(w * 0.5, h * 0.5); };
+  function measure() {
+    const keep = path.total ? state.s : null; VW = innerWidth; VH = innerHeight; path.fit(VW / VH); base = Math.min(devicePixelRatio || 1, VW < 760 ? 1.6 : 1.75); size(); main.style.height = `${(path.total + 1) * VH}px`;
+    caps.forEach((c) => { const [a, b] = c.dataset.at.split(',').map(Number), y0 = path.ids[c.id] + a; c._a = y0; c._b = path.ids[c.id] + b; c.style.top = `${c._a * VH}px`; c.style.height = `${(c._b - c._a) * VH}px`; });
+    lenis?.resize(); if (keep !== null && Math.abs(scrollY / VH - keep) > 0.02) scrollTo(0, keep * VH);
   }
-  let [p, v] = progress(art); if (v) drawArt(clamp(p), t, state.vel); [p, v] = progress(ui); if (v) drawUi(clamp(p), dt, state.vel); [p, v] = progress(dive); if (v) diver.draw(p, t, dt, mouse); else diver.reset(); [p, v] = progress(craft); if (v) drawCraft(clamp(p), dt);
-  [p, v] = progress(os); if (v) drawOs(clamp(p), t, dt); [p, v] = progress(about); if (v) drawDrum(clamp(p)); drawFan(); cover();
-  const tone = HEAD.findLast(([el]) => { const r = el.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; }); head.style.color = tone ? tone[1]() : '#0a0a0b'; head.style.background = tone?.[0] === ui ? uiStage.style.background : tone?.[0] === art ? artStage.style.background : tone?.[0] === dive ? diver.ground() : tone?.[0] === hero ? hero.dataset.ground : ''; if (Math.abs(state.vel) > 60) head.classList.toggle('away', state.vel > 0 && scrollY > H * 0.4);
-  const c = contact.getBoundingClientRect(); if (c.top < H) say.draw(reduced ? 1 : ramp(H, H * 0.1, c.top), t, dt);
-};
-const measure = () => {
-  measureFont(); [...nameRows, ...roleRows, ...joinRows].forEach((r) => r.measure()); merged.measure(); say.measure(); layWall();
-  drum.forEach((e) => { const fs = parseFloat(getComputedStyle(e).fontSize), axis = three(e.textContent), wd = Math.min(78, solve(axis, (about.firstElementChild.clientWidth - 2 * drum[0].parentElement.offsetLeft) / fs - 0.05)); e.style.fontVariationSettings = `"wdth" ${wd.toFixed(1)},"wght" 900`; }); shown = -1; front = -1;
-  for (const [r, el] of [[artGL, art], [uiGL, ui]]) r?.setSize(innerWidth, el.firstElementChild.clientHeight, false); uiCam.aspect = innerWidth / innerHeight; uiCam.fov = phone() ? 78 : Math.max(36, 72 - uiCam.aspect * 18); uiCam.updateProjectionMatrix();
-};
-let last = 0, manual = false, wide = 0;
-const loop = (now) => { if (manual) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; lenis?.raf(now); if (!document.hidden) step(dt); };
-addEventListener('resize', () => { if (innerWidth !== wide || !phone()) { wide = innerWidth; measure(); } });
-Promise.race([Promise.all([document.fonts.load('900 100px Anybody'), me.decode().catch(() => {})]), new Promise((r) => setTimeout(r, 4000))]).then(() => { wide = innerWidth; measure(); window.world = { state, step, span: (q) => span($(q)), hold: () => { manual = true; lenis?.destroy(); }, measure }; requestAnimationFrame(loop); });
+
+  const roomAt = (x) => clamp(Math.floor((x + 1.2) / scene.adv), 0, 7), marks = $$('header a[data-room]'), label = $('.here'); let room = -1;
+  const setRoom = (i) => { if (i === room) return; room = i; marks.forEach((m, j) => { m.classList.toggle('on', j === i); if (j === i) m.setAttribute('aria-current', 'true'); else m.removeAttribute('aria-current'); }); label.textContent = i < 0 ? '' : marks[i].dataset.name; };
+
+  function step(dt) {
+    state.time += dt; glow.time.value = state.time; const goal = scrollY / VH, before = state.s;
+    // With reduced motion the camera cuts between resting views instead of travelling
+    state.s = still ? rest(goal) : goal; state.sv += (Math.abs(state.s - before) / Math.max(dt, 0.001) - state.sv) * Math.min(1, dt * 6);
+    state.intro = Math.min(1, state.intro + dt / 3.4); state.power = still ? 1 : Math.max(state.power, ease(0, 0.42, state.intro) * 0.13 + ease(0.36, 1, state.intro) * 0.87); glow.power.value = state.power;
+    let fov = path.sample(state.s, pos, look); const n = path.total, rise = ease(n - 1.75, n - 0.7, state.s); state.rise = rise; glow.rise.value = rise;
+    const a = VW / VH, wide = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * Math.max(1, 1.02 / a)) * (180 / Math.PI); if (rise < 1) fov = THREE.MathUtils.lerp(Math.min(wide, 80), fov, rise);
+    const back = (1 - ease(0, 1, state.intro)) ** 1.4; pos.x -= back * 9.2; look.y += back * 0.5;
+    pt.sx += (pt.x - pt.sx) * Math.min(1, dt * 3); pt.sy += (pt.y - pt.sy) * Math.min(1, dt * 3);
+    if (!still && rise < 0.5) { pos.y += Math.sin(state.time * 0.7) * 0.012; pos.z += Math.sin(state.time * 0.43) * 0.02; }
+    const turn = ease(n - 0.95, n - 0.05, state.s); up.set(0, 1, 0); if (rise > 0) up.lerp(path.tall ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1), Math.max(turn, rise * 0.25)).normalize();
+    cam.position.copy(pos); cam.up.copy(up); cam.lookAt(look); if (rise < 1) { cam.rotateY(-pt.sx * 0.055 * (1 - rise)); cam.rotateX(-pt.sy * 0.035 * (1 - rise)); }
+    if (Math.abs(cam.fov - fov) > 0.001 || cam.aspect !== a) { cam.fov = fov; cam.aspect = a; cam.updateProjectionMatrix(); }
+    // The view slides aside so that a caption never covers what it is about
+    const on = caps.find((c) => c._on), tall = a < 1, sx = on && !tall && rise < 0.05 ? Number(on.dataset.shift ?? 0.3) : 0, sy = on && tall && rise < 0.05 ? Number(on.dataset.lift ?? 0.34) : 0, k = Math.min(1, dt * 2.6); state.ax += (sx - state.ax) * k; state.ay += (sy - state.ay) * k;
+    cam.projectionMatrix.elements[8] = -state.ax; cam.projectionMatrix.elements[9] = -state.ay; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld();
+    const lights = state.want && rise < 0.05 ? 1 : 0; state.off += (lights - state.off) * Math.min(1, dt * (lights ? 9 : 14)); if (Math.abs(lights - state.off) < 0.002) state.off = lights;
+    const at = roomAt(pos.x); state.along = ex.along(cam); rooms.forEach((r, i) => { r.group.visible = rise > 0.02 || Math.abs(i - at) <= 1; }); passages.forEach((p, i) => { p.visible = rise > 0.02 || i === at || i === at - 1; });
+    ex.ticks.forEach((f) => f(dt, cam, state)); glow.reflOn.value = 1 - rise; setRoom(rise > 0.3 ? -1 : at);
+    root.classList.toggle('lit', state.power > 0.1); root.classList.toggle('dark', state.off > 0.5); root.classList.toggle('risen', turn > 0.75);
+    caps.forEach((c) => { const on = state.s >= c._a && state.s <= c._b && state.intro > 0.45; if (c._on !== on) { c._on = on; c.classList.toggle('on', on); } });
+    post.u.time.value = (state.time * 7.3) % 61; post.u.rush.value = still ? 0 : clamp(state.sv / 3);
+  }
+  const rests = () => (rests.v ??= caps.map((c) => [c._a, c._b, Number(c.dataset.rest ?? 0) + path.ids[c.id]])), rest = (s) => { rests.v = null; let best = 0, d = 1e9; rests().forEach(([a, b, r]) => { const q = s < a ? a - s : s > b ? s - b : 0; if (q < d) { d = q; best = r; } }); return Math.min(best, path.total); };
+  const draw = () => {
+    if (upload.length) { const [t, ok] = upload.shift(); gl.initTexture(t); ok(t); }
+    const floors = rooms.map((r) => r.group.children[0]); if (glow.reflOn.value > 0.01) { floors.forEach((f) => { f.material.uniforms.reflOn.value = 0; }); glow.refl.value = null; mirror.render(gl, world, cam, []); glow.refl.value = mirror.rt.texture; }
+    glow.reflOn.value = 1 - state.rise; gl.setRenderTarget(post.rt); gl.clear(); gl.render(world, cam); post.render(gl); gl.info.reset();
+  };
+
+  // Resolution follows what the device can hold ------------------------------
+  let slow = 0, fast = 0, prev = 0, held = false;
+  const frame = (now) => {
+    if (held) return; const ms = Math.min(100, now - (prev || now - 16)); prev = now; lenis?.raf(now); step(ms / 1000 || 0.016); draw();
+    if (state.intro > 0.9 && ms < 90) { if (ms > 23) { slow++; fast = 0; } else { fast++; if (fast > 30) slow = 0; } if (slow > 14 && state.scale > 0.5) { state.scale = Math.max(0.5, state.scale - 0.125); slow = 0; size(); } }
+    requestAnimationFrame(frame);
+  };
+
+  // Pointer: lean, hover, press ------------------------------------------------
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(); ray.far = 11;
+  const under = (e) => { v2.set((e.clientX / VW) * 2 - 1, 1 - (e.clientY / VH) * 2); ray.setFromCamera(v2, cam); const list = ex.hits.filter((h) => h.m.visible && rooms.some((r) => r.group.visible && r.group.getObjectById(h.m.id))); const f = ray.intersectObjects([...list.map((h) => h.m), ...rooms.filter((r) => r.group.visible).map((r) => r.group.children[0])], false)[0]; return f && list.find((h) => h.m === f.object); };
+  let over = null; const setOver = (h) => { if (h === over) return; if (over?.m.material.uniforms?.hover) over.m.material.uniforms.hover.value = 0; if (over?.text) over.text.material.uniforms.c.value.setScalar(1.3); over = h; canvas.style.cursor = h ? 'pointer' : ''; if (h?.m.material.uniforms?.hover) h.m.material.uniforms.hover.value = 1; if (h?.text) h.text.material.uniforms.c.value.setScalar(2.1); };
+  addEventListener('pointermove', (e) => { pt.x = (e.clientX / VW) * 2 - 1; pt.y = (e.clientY / VH) * 2 - 1; if (e.pointerType === 'mouse') setOver(e.target === canvas ? under(e) : null); }, { passive: true });
+  canvas.addEventListener('click', (e) => { const h = under(e); if (!h) return; if (h.act) flip(); else open(h.url, '_blank', 'noopener'); });
+
+  // Local Dive: it finds the switch, asks, and only then presses it -------------
+  const says = $('.says'), yes = $('.allow'), no = $('.no'), ask = () => { says.textContent = state.want ? 'Done. The room is dark, so look around.' : 'I found the light switch. May I turn it off?'; yes.textContent = state.want ? 'Lights back on' : 'Allow'; no.hidden = state.want; };
+  function flip() { state.want = !state.want; ask(); }
+  yes.addEventListener('click', flip); no.addEventListener('click', () => { says.textContent = 'All right. I will not touch it.'; no.hidden = true; }); ask();
+
+  // Contact: the wall takes the words, the form sends them -----------------------
+  const form = $('.contact form'), text = $('textarea', form), mail = $('input[type=email]', form), hint = $('.hint', form), send = $('button', form); let thanks = false, busy = false;
+  const wall = () => ex.write(text.value.trim() || (thanks ? 'Thank you' : 'Write to me')); text.addEventListener('input', () => { thanks = false; hint.textContent = ''; wall(); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); if (busy) return; const message = text.value.trim(); if (!message) { hint.textContent = 'Write something first.'; text.focus({ preventScroll: true }); return; }
+    if (!mail.value.trim() || !mail.checkValidity()) { hint.textContent = 'I need an email address to reply to.'; mail.focus({ preventScroll: true }); return; }
+    busy = send.disabled = true; send.textContent = 'Sending'; const data = new FormData(form); Object.entries({ access_key: site.web3formsKey, subject: 'New message from shreyashmishra.in', message }).forEach(([k, v]) => data.set(k, v));
+    const ok = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { Accept: 'application/json' }, body: data }).then(async (r) => r.ok && (await r.json()).success !== false).catch(() => false);
+    busy = send.disabled = false; send.textContent = 'Send it'; if (ok) { text.value = ''; thanks = true; hint.textContent = 'Sent. I will write back.'; wall(); } else hint.textContent = `That did not send. Try again, or write to ${site.email}.`;
+  });
+
+  wall();
+
+  $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const id = a.getAttribute('href').slice(1); if (!(id in path.ids)) return; e.preventDefault(); history.replaceState(null, '', `#${id}`); go(id); }));
+  caps.forEach((c) => c.addEventListener('focusin', () => { if (!c._on) go(c.id, true); }));
+  addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id in path.ids) go(id, true); });
+  let last = [innerWidth, innerHeight]; addEventListener('resize', () => { const n = [innerWidth, innerHeight]; if (n[0] === last[0] && Math.abs(n[1] - last[1]) < 140 && matchMedia('(pointer: coarse)').matches) return; last = n; measure(); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); held = true; root.classList.remove('live'); root.classList.add('flat'); });
+
+  measure(); if (hash && hash in path.ids) { state.intro = 1; state.power = 1; go(hash, true); }
+  await new Promise((ok) => { const done = () => { first = false; ok(); }; if (!manager.itemStart) done(); manager.onLoad = done; setTimeout(done, 9000); }); manager.onLoad = undefined;
+  // The browser does its own jump to the hash once the page has loaded, so go again
+  if (hash && hash in path.ids) { go(hash, true); requestAnimationFrame(() => requestAnimationFrame(() => go(hash, true))); }
+  root.classList.add('ready'); window.world = { state, path, cam, step, draw, go, world, hold: () => { held = true; }, seek: (s) => { state.intro = 1; state.power = 1; lenis?.scrollTo(s * VH, { immediate: true, force: true }); scrollTo(0, s * VH); } };
+  requestAnimationFrame(frame);
+}

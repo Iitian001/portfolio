@@ -1,6 +1,6 @@
 # shreyashmishra.in
 
-Portfolio of Shreyash Mishra: one page of elastic lettering, real generated images and working demos. Plain JavaScript, three.js and Lenis, built with Vite and deployed on Vercel.
+Portfolio of Shreyash Mishra as one walk through a building of light. Each of its eight rooms is shaped like a letter of the name, which the last view shows from above. Plain JavaScript, three.js and Lenis, built with Vite.
 
 ```bash
 npm install
@@ -13,13 +13,12 @@ npm run build
 | To change | Edit |
 | --- | --- |
 | Name, email, links | `src/data/site.js` |
-| Project text and links | `index.html`, and the same facts in `src/data/projects.js` |
-| ArtBloom prompts and pictures | the `prompts` and `WALL` lists in `src/main.js`, files in `src/media` |
-| Merged pull requests | `src/data/openSource.js`, with a scene for each in `src/merged.js` |
-| Skills, certificates | `src/data/skills.js`, `src/data/certificates.js` |
-| Local Dive demo | `src/dive.js` |
-| Contact wall and form | `src/say.js` |
+| Captions and project links | `index.html`, and the same facts in `src/data/projects.js` |
+| The camera's route | `src/path.js` (a test checks that it never touches a wall) |
+| What stands in the rooms | `src/exhibits.js` |
+| Walls, floor and reflections | `src/building.js` |
+| Merged pull requests, skills, certificates | `src/data` |
 
-A test fails if a project, pull request or certificate in the data has nothing to show on the page.
+The light is rendered once in Blender and stored in `src/light`. After changing the floor plan (`plan.py`) or what hangs where (`things.py`), render it again with a Python that has `bpy`, `numpy` and `Pillow`, from `tools/bake`: `python things.py`, `python bake.py 0,1,2,3,3o,4,5,6,7`, `python pack.py`. `bake.py` reads the pictures as PNG files from `tools/bake/tex`.
 
 Old addresses such as `/projects` redirect into the page; the list is in `vercel.json`.
