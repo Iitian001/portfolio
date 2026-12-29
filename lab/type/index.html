@@ -13,13 +13,14 @@
 <body>
 <header>
   <a href="#top" class="logo">Shreyash</a>
-  <nav aria-label="Main"><a href="#work">Work</a><a href="#open-source">Open source</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+  <nav aria-label="Main"><a href="#work">Work</a><a href="#open-source">Open source</a><a href="#about">Skills</a><a href="#contact">Contact</a></nav>
 </header>
 <main>
   <section id="top" class="hero"><div class="stage">
     <h1 class="sr">Shreyash Mishra</h1>
     <div class="name" aria-hidden="true"><div class="row" data-t="SHRE"></div><div class="row" data-t="YASH"></div><div class="row" data-t="MIS"></div><div class="row" data-t="HRA"></div></div>
-    <p class="pass" aria-hidden="true">Full stack developer and AI engineer</p>
+    <div class="bands" aria-hidden="true"><div></div><div></div><div></div></div>
+    <div class="role" aria-hidden="true"><div class="row" data-t="FULL"></div><div class="row" data-t="STACK"></div><div class="row" data-t="DEVEL"></div><div class="row" data-t="OPER"></div><div class="row" data-t="AI ENG"></div><div class="row" data-t="INEER"></div></div>
     <img class="me" alt="Shreyash sitting in an armchair, hands together, looking at the camera" width="904" height="1400">
     <p class="cap left">Full stack developer and AI engineer, India</p>
     <p class="cap right">Available for freelance work and new opportunities</p>
@@ -40,18 +41,22 @@
   </div></section>
 
   <section id="local-dive" class="dive"><div class="stage">
-    <div class="dive-text"><h2>Local Dive</h2><p>A Windows assistant that runs on your own PC. Ask for something and it marks where to click, or does it for you once you agree.</p><p class="note">In development. The code is private for now.</p></div>
-    <p class="ask"><span>Turn the lights off</span></p>
-    <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Lights off"><i></i></button>
-    <div class="mark" aria-hidden="true"></div>
-    <div class="may"><p>I found the switch. May I?</p><button type="button" class="btn allow">Allow</button></div>
+    <h2 class="sr">Local Dive</h2>
+    <div class="dive-name row" data-t="LOCAL DIVE" aria-hidden="true"></div>
+    <div class="glow" aria-hidden="true"></div>
+    <div class="dive-text"><p>A Windows assistant that runs on your own PC. Ask for something and it marks where to click, or does it for you once you agree.</p><p class="note">In development. The code is private for now.</p></div>
+    <div class="talk"><p class="says" role="status"></p><div class="chips" role="group" aria-label="Try it on this page"><button type="button"></button><button type="button"></button><button type="button"></button></div></div>
+    <div class="board"></div>
+    <div class="marks" aria-hidden="true"></div>
+    <div class="scan" aria-hidden="true"></div>
+    <div class="may"><p></p><div><button type="button" class="btn allow">Allow</button><button type="button" class="btn no">No</button></div></div>
     <svg class="hand" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 1.500V20.500L9.200 15.800L12.400 22.800L15.800 21.200L12.700 14.400H19.500Z"/></svg>
   </div></section>
 
   <section id="design-craft" class="craft"><div class="stage">
     <div class="side before"><img alt="The beer site an AI built without the skill" draggable="false"><p>Same brief. Same model. No skill.</p></div>
     <div class="side after"><img alt="The beer site the same AI built with Design Craft" draggable="false"><p>Same brief. Same model. One skill.</p></div>
-    <div class="edge" aria-hidden="true"></div>
+    <div class="edge" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="32"/><path d="M25 21 14 32l11 11M39 21l11 11-11 11"/></svg></div>
     <div class="craft-text"><h2>Design Craft</h2><p>An open-source skill that gives Claude Code and Codex an art director’s method, then makes them check the result in a real browser.</p><p class="links"><a class="btn" href="https://skill.shreyashmishra.in" target="_blank" rel="noreferrer">See it work</a><a class="btn alt" href="https://github.com/Iitian001/design-craft" target="_blank" rel="noreferrer">Read the code</a></p></div>
   </div></section>
 
@@ -60,8 +65,8 @@
   <section class="certs"></section>
   <section id="contact" class="contact">
     <h2 class="sr">Write to me</h2>
-    <div class="say" aria-hidden="true"><div class="row" data-t="WRITE"></div><div class="row" data-t="TO ME"></div></div>
-    <a class="mail"></a>
+    <div class="say"><div class="caret" aria-hidden="true"></div><textarea aria-label="Your message" maxlength="220" spellcheck="false" autocomplete="off"></textarea></div>
+    <div class="post"><a class="mail"></a><div><p>Type on the wall. It becomes an email to me.</p><a class="btn send">Send it</a></div></div>
     <p class="ends"><span>Available for freelance work and new opportunities</span><span class="outs"></span></p>
   </section>
 </main>
