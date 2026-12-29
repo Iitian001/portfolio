@@ -1,9 +1,5 @@
-// Skills for the matchstick tray on the home page.
-//
-// This list is also the Person schema's `knowsAbout` (src/lib/structuredData.js),
-// so every entry is a public claim rather than decoration. Ordered in runs, and
-// `color` is the match head: one colour per group, explained by the key that
-// SkillsBoard prints under the tray.
+// The skills drum, in runs by group. This list is also the Person schema's
+// `knowsAbout`, so every entry is a public claim.
 export const skillGroups = [
   { color: 'red', name: 'Web' },
   { color: 'blue', name: 'Languages' },

@@ -21,16 +21,18 @@
 
 /* Contact: a wall you can write on */
 .contact{position:relative;background:var(--red);color:#fff;height:100vh;height:100svh;min-height:540px;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:22px;padding:68px var(--pad) 22px}
-.say{position:relative}.say textarea{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0;border:0;padding:0;resize:none;font-size:16px;cursor:text}.caret{position:absolute;left:0;top:0;width:10px;height:1px;background:var(--ink);transform-origin:0 0}
+.say{position:relative}.say .row{pointer-events:none}.say textarea{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0;border:0;padding:0;resize:none;font-size:16px;cursor:text}.caret{position:absolute;left:0;top:0;width:10px;height:1px;background:var(--ink);transform-origin:0 0}
 .say:focus-within .caret{width:16px;margin-left:-6px}
-.post{display:flex;justify-content:space-between;align-items:end;gap:20px 40px;color:var(--ink)}.post>div{display:flex;align-items:center;gap:22px;font-weight:600;line-height:1.25}.post p{max-width:13em;text-align:right}
-.send{background:var(--ink);color:#fff;white-space:nowrap;min-height:64px;padding-inline:34px;font-size:20px;transition:padding .3s cubic-bezier(.2,.9,.2,1),background .3s,color .3s}.send.on{background:#fff;color:var(--ink)}.send:hover{padding-inline:46px}
+.post{display:flex;justify-content:space-between;align-items:end;gap:20px 40px;color:var(--ink)}.send-form{display:flex;align-items:center;gap:14px;font-weight:600;line-height:1.25}.hint{max-width:13em;text-align:right;margin-right:6px}
+.reply{display:none}.typed .reply{display:block}.reply input{width:17.5em;max-width:100%;min-height:64px;border:0;border-radius:0;padding:0 18px;background:#fff;color:var(--ink);font:600 18px 'Hanken Grotesk',sans-serif}.reply input::placeholder{color:#0a0a0ba8}
+.send{background:var(--ink);color:#fff;white-space:nowrap;min-height:64px;padding-inline:34px;font-size:20px;justify-content:center}.send:hover{padding-inline:46px}.send:disabled{opacity:.7;cursor:wait}
 .mail{color:var(--ink);font-family:Anybody,Impact,sans-serif;font-weight:900;font-size:clamp(1.45rem,4.2vw,4.4rem);line-height:1;font-stretch:78%;text-decoration:none}.mail:hover{color:#fff}
+@media(min-width:760px){.mail{transition:font-size .35s cubic-bezier(.2,.9,.2,1)}.typed .mail{font-size:clamp(1.3rem,2.5vw,2.7rem)}}
 .ends{display:flex;justify-content:space-between;gap:8px 24px;font-weight:600;color:var(--ink)}.outs{display:flex;gap:22px}
 
 @media(max-width:759px){
   .dive .stage{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:14px;padding:calc(12vh + 84px) var(--pad) 22px}.dive-text p{font-size:16px;line-height:1.35}.dive-text{gap:6px}
   .talk{justify-items:start;gap:12px;align-self:center}.says{text-align:left;min-height:2.2em}.chips{justify-content:flex-start;gap:12px 10px}.chips button{min-height:46px;padding:8px 14px;border-radius:23px 23px 23px 6px}
   .board{--h:min(27vw,17vh);height:auto;grid-template-columns:calc(var(--h)*2.05) var(--h);grid-template-rows:var(--h) calc(var(--h)*.8);justify-content:space-between;gap:18px}.c-wide{grid-column:1/-1}.box{border-width:3px}.box b{font-size:12px;padding:4px 6px}.box.mine{border-width:5px}.glow{bottom:78%;background:radial-gradient(circle 46vw at var(--x,50%) var(--y,20%),#05050600,#050506ee)}
-  .contact{gap:16px;padding-top:62px}.post{flex-direction:column;align-items:stretch;gap:16px}.post>div{justify-content:space-between}.post p{text-align:left}.mail{font-size:7.4vw}.ends{flex-direction:column;gap:6px;font-size:16px}.send{min-height:56px;padding-inline:26px}.send:hover{padding-inline:26px}
+  .contact{gap:16px;padding-top:62px}.post{flex-direction:column;align-items:stretch;gap:16px}.send-form{flex-wrap:wrap;justify-content:space-between;gap:12px}.hint{text-align:left;flex:1 1 9em;margin:0}.reply{flex:1 0 100%;order:3}.reply input{width:100%;min-height:54px}.mail{font-size:7.4vw}.ends{flex-direction:column;gap:6px;font-size:16px}.send{min-height:56px;padding-inline:26px}.send:hover{padding-inline:26px}
 }

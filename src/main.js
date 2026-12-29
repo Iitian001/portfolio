@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import Lenis from 'lenis';
-import { openSource, pullUrl } from '../../src/data/openSource.js';
-import { skillGroups, skills } from '../../src/data/skills.js';
-import { certificates } from '../../src/data/certificates.js';
-import { site } from '../../src/data/site.js';
+import { openSource, pullUrl } from './data/openSource.js';
+import { skillGroups, skills } from './data/skills.js';
+import { certificates } from './data/certificates.js';
+import { site } from './data/site.js';
 import { buildMerged } from './merged.js';
 import { $, $$, Row, clamp, greedy, lerp, measureFont, mouse, out, phone, ramp, reduced, solve, three, widthAt } from './lettering.js';
 import { buildDive } from './dive.js';
-import { buildSay } from './scenes.js';
-import './merged.css';
-import './scenes.css';
+import { buildSay } from './say.js';
+import './styles/merged.css';
+import './styles/scenes.css';
 
 const media = import.meta.glob('./media/*.webp', { eager: true, import: 'default', query: '?url' });
 const pic = (name) => media[`./media/${name}.webp`];
@@ -21,7 +21,7 @@ $('.outs').innerHTML = `<a href="${site.github}" target="_blank" rel="noreferrer
 const merged = buildMerged($('.os'), openSource, pullUrl);
 $('.about').innerHTML = `<div class="stage"><h2 class="sr">Skills</h2><ul class="drum">${skills.map((k) => `<li>${k.name}</li>`).join('')}</ul><ul class="kinds" aria-hidden="true">${skillGroups.map((g) => `<li data-c="${g.color}">${g.name}</li>`).join('')}</ul></div>`;
 $('.certs').innerHTML = `<h2>Certificates</h2><div class="fan">${certificates.map((c, i) => { const t = `<img src="${pic(`cert${i + 1}`)}" alt="${c.title} certificate, ${c.issuer}"><span>${c.title}<small>${c.issuer}</small></span>`; return c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer">${t}</a>` : `<div>${t}</div>`; }).join('')}</div>`;
-const say = buildSay($('.contact'), site.email), diver = buildDive($('.dive'));
+const say = buildSay($('.contact'), site), diver = buildDive($('.dive'));
 
 const nameRows = $$('.name .row').map((e) => new Row(e)), roleRows = $$('.role .row').map((e) => new Row(e)), joinRows = $$('.join .row').map((e) => new Row(e));
 addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; if (e.pointerType === 'mouse') mouse.seen = true; }, { passive: true });
@@ -166,7 +166,7 @@ const step = (dt) => {
   state.vel = lerp(state.vel, (scrollY - state.y) / Math.max(dt, 0.001), 0.25); state.y = scrollY; mouse.sx = lerp(mouse.sx, mouse.x / W - 0.5, 1 - Math.exp(-dt * 5)); mouse.sy = lerp(mouse.sy, mouse.y / H - 0.5, 1 - Math.exp(-dt * 5));
   const [hp, hv] = progress(hero);
   if (hv) {
-    const q = clamp(hp), intro = reduced ? 1 : out(t / 1.5), gap2 = small ? 0 : Math.min(W * 0.36, H * 0.565), gap1 = small ? 0 : H * 0.3, h1 = small ? H * 0.16 : H * 0.38, h2 = small ? H * 0.16 : H * 0.42, y1 = small ? 64 : 62, y2 = small ? y1 + h1 + 10 : H - h2 - (small ? 0 : 76);
+    const q = clamp(hp), intro = reduced ? 1 : out(t / 1.5), gap2 = small ? 0 : Math.min(W * 0.36, H * 0.565), gap1 = small ? 0 : H * 0.3, both = H * 0.97 - 138, h1 = small ? H * 0.16 : both * 0.475, h2 = small ? H * 0.16 : both * 0.525, y1 = small ? 64 : 62, y2 = small ? y1 + h1 + 10 : H - h2 - (small ? 0 : 76);
     // Act two: three bands rise and squash the name flat against the top
     const rest = small ? [0, 0.165, 0.275] : [0, 0.335, 0.655], tops = rest.map((r, i) => lerp(H + 2, r * H, reduced ? +(q > 0.4) : ramp(0.06 + i * 0.17, 0.52 + i * 0.17, q))), sq = clamp(tops[0] / H), edges = [...tops, small ? H * 0.415 : H];
     [[0, 0, gap1, y1, h1], [1, 1, gap1, y1, h1], [2, 0, gap2, y2, h2], [3, 1, gap2, y2, h2]].forEach(([i, right, gap, y, h]) => {

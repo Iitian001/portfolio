@@ -1,12 +1,12 @@
 {
-  "name": "Shreyash Mishra — Full Stack Developer & AI Engineer",
+  "name": "Shreyash Mishra: Full Stack Developer & AI Engineer",
   "short_name": "Shreyash",
-  "description": "Portfolio of Shreyash Mishra — full stack development and AI engineering work.",
+  "description": "Portfolio of Shreyash Mishra: full stack development and AI engineering work.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#086463",
-  "theme_color": "#086463",
+  "background_color": "#ff3b14",
+  "theme_color": "#ff3b14",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -21,7 +21,7 @@
       "purpose": "any"
     },
     {
-      "src": "/favicon.svg?v=3",
+      "src": "/favicon.svg?v=4",
       "sizes": "any",
       "type": "image/svg+xml"
     }

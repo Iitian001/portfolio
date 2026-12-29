@@ -3,9 +3,6 @@
 export const site = {
   name: 'Shreyash',
   fullName: 'Shreyash Mishra',
-  // Printed on the hero label. The font file holds only these glyphs: change
-  // NAME_HI in scripts/build-fonts.py too, and re-run it.
-  nameHi: 'श्रेयश मिश्रा',
   role: 'Full Stack Developer & AI Engineer',
   email: 'hello@shreyashmishra.in',
   location: 'India',

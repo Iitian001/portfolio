@@ -1,8 +1,6 @@
 # shreyashmishra.in
 
-Portfolio of Shreyash Mishra. The site is printed like an Indian matchbox label: every project is a box, skills are matchsticks, and striking the match in the hero turns on dark mode.
-
-Vite, React 19 and React Router, deployed on Vercel.
+Portfolio of Shreyash Mishra: one page of elastic lettering, real generated images and working demos. Plain JavaScript, three.js and Lenis, built with Vite and deployed on Vercel.
 
 ```bash
 npm install
@@ -12,26 +10,16 @@ npm run lint
 npm run build
 ```
 
-## Where to change things
-
 | To change | Edit |
 | --- | --- |
-| Name, role, email, links | `src/data/site.js` |
-| Projects | `src/data/projects.js`, with a drawing in `src/components/emblems.jsx` |
-| Merged pull requests | `src/data/openSource.js` |
-| Skills and their groups | `src/data/skills.js` |
-| Certificates | `src/data/certificates.js` |
-| Colours and type | the tokens at the top of `src/styles/matchbox.css` |
+| Name, email, links | `src/data/site.js` |
+| Project text and links | `index.html`, and the same facts in `src/data/projects.js` |
+| ArtBloom prompts and pictures | the `prompts` and `WALL` lists in `src/main.js`, files in `src/media` |
+| Merged pull requests | `src/data/openSource.js`, with a scene for each in `src/merged.js` |
+| Skills, certificates | `src/data/skills.js`, `src/data/certificates.js` |
+| Local Dive demo | `src/dive.js` |
+| Contact wall and form | `src/say.js` |
 
-The ground colour is also written in `index.html`, `src/lib/theme.js` and `public/site.webmanifest`, because the browser needs it before the stylesheet loads.
+A test fails if a project, pull request or certificate in the data has nothing to show on the page.
 
-## Generated files
-
-These are committed, so a build needs no network and no extra tools.
-
-| Script | Writes |
-| --- | --- |
-| `python3 scripts/build-fonts.py` | `public/fonts`, `src/styles/fonts.css` |
-| `python3 scripts/build-portrait.py` | `public/portrait.webp`, from `public/sketch-avatar.webp` |
-| `node scripts/build-images.cjs <url>` | icons and `public/social-card.jpg`, from the running site |
-| `npm run springs` | `src/styles/springs.css` |
+Old addresses such as `/projects` redirect into the page; the list is in `vercel.json`.

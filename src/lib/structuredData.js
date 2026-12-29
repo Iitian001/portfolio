@@ -6,14 +6,11 @@
 // they turn "some pages that mention Shreyash" into a single identified entity
 // with a job title, verifiable credentials and a body of work.
 //
-// Person and WebSite are injected into index.html at build time by the plugin in
-// vite.config.js, so they are in the served HTML rather than waiting on React —
-// crawlers that do not run JavaScript still see them. Everything below that is
-// route-specific and rendered by <JsonLd> once the route mounts.
-import { site } from '../data/site';
-import { skills } from '../data/skills';
-import { certificates } from '../data/certificates';
-import { projects } from '../data/projects';
+// vite.config.js writes the whole graph into index.html, so crawlers that do not
+// run JavaScript still see it.
+import { site } from '../data/site.js';
+import { skills } from '../data/skills.js';
+import { certificates } from '../data/certificates.js';
 
 // Stable fragment ids, so every schema can point at the same nodes instead of
 // repeating them. A crawler treats two identical @id values as one entity.
@@ -22,17 +19,13 @@ export const SITE_ID = `${site.url}/#website`;
 
 const absolute = (path) => `${site.url}${path}`;
 
-/** Canonical URL for a route, matching the rule in usePageTitle. */
-export const canonicalFor = (pathname) =>
-  pathname === '/' ? `${site.url}/` : `${site.url}${pathname}`;
-
 export const personSchema = () => ({
   '@type': 'Person',
   '@id': PERSON_ID,
   name: site.fullName,
   alternateName: site.name,
   url: `${site.url}/`,
-  image: absolute('/sketch-avatar.webp'),
+  image: absolute('/portrait.webp'),
   jobTitle: site.role,
   email: `mailto:${site.email}`,
   address: { '@type': 'PostalAddress', addressCountry: site.location },
@@ -65,16 +58,16 @@ export const websiteSchema = () => ({
   publisher: { '@id': PERSON_ID },
 });
 
+/** Where each project's section starts on the page. */
+export const SECTIONS = { artbloom: 'work', 'ui-artbloom': 'ui', 'local-dive': 'local-dive', 'design-craft': 'design-craft' };
+
 /** One project, as the work of the person above. */
 export const projectSchema = (project) => ({
   '@type': 'CreativeWork',
-  '@id': `${absolute(`/project/${project.id}`)}#work`,
+  '@id': `${site.url}/#${SECTIONS[project.id]}-work`,
   name: project.title,
   description: project.desc,
-  url: absolute(`/project/${project.id}`),
-  ...(project.image && { image: absolute(project.image) }),
-  // The live site or repository. Kept as sameAs rather than url so the canonical
-  // page for this work stays the detail page on this site.
+  url: `${site.url}/#${SECTIONS[project.id]}`,
   // Left out entirely for work with nothing public to point at.
   ...(project.link && { sameAs: [project.link, project.source].filter(Boolean) }),
   keywords: project.stack.join(', '),
@@ -82,49 +75,5 @@ export const projectSchema = (project) => ({
   isPartOf: { '@id': SITE_ID },
 });
 
-/** The /projects index, as an ordered list pointing at each detail page. */
-export const projectListSchema = () => ({
-  '@type': 'CollectionPage',
-  '@id': `${absolute('/projects')}#collection`,
-  name: 'Work',
-  url: absolute('/projects'),
-  isPartOf: { '@id': SITE_ID },
-  about: { '@id': PERSON_ID },
-  mainEntity: {
-    '@type': 'ItemList',
-    numberOfItems: projects.length,
-    itemListElement: projects.map((project, index) => ({
-      '@type': 'ListItem',
-      position: index + 1,
-      name: project.title,
-      url: absolute(`/project/${project.id}`),
-    })),
-  },
-});
-
-/**
- * Breadcrumbs from a [label, path] trail.
- *
- * Worth emitting even though the site has no visible breadcrumb bar: this is one
- * of the few schemas that changes what a search result actually looks like,
- * replacing the raw URL with a readable trail.
- */
-export const breadcrumbSchema = (trail) => ({
-  '@type': 'BreadcrumbList',
-  itemListElement: trail.map(([name, path], index) => ({
-    '@type': 'ListItem',
-    position: index + 1,
-    name,
-    item: canonicalFor(path),
-  })),
-});
-
-/**
- * Wraps schemas in the single @graph document a page should emit. One script tag
- * holding a graph is preferred over several loose ones, because the @id
- * references between them only resolve within a document.
- */
-export const graph = (...schemas) => ({
-  '@context': 'https://schema.org',
-  '@graph': schemas.filter(Boolean),
-});
+/** Several schemas in the single @graph document a page should emit. */
+export const graph = (...schemas) => ({ '@context': 'https://schema.org', '@graph': schemas.filter(Boolean) });

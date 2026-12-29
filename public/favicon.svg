@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Shreyash">
-  <title>Shreyash</title>
-  <!-- A lit match on a matchbox label. Three flat shapes, so it survives 16px. -->
-  <path fill="#d93a26" d="M10 0H54A10 10 0 0 1 64 10V54A10 10 0 0 1 54 64H10A10 10 0 0 1 0 54V10A10 10 0 0 1 10 0Z"/>
-  <path fill="#ffb81c" d="M33 3C36 14 50 21 49 35C48 46 41 51 32 51C23 51 16 46 15 36C14 25 28 20 33 3Z"/>
-  <path fill="#fff" d="M33 22C35 29 41 32 40 39C40 45 37 48 32 48C27 48 24 45 24 39C24 33 31 30 33 22Z"/>
-  <path fill="#17122b" d="M32 31C37 31 38 36 38 41C38 46 36 49 35.500 50V64H28.500V50C28 49 26 46 26 41C26 36 27 31 32 31Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#ff3b14"/><path fill="#fff" d="M8 21C8 12 14 7 32 7s24 5 24 14v4H39v-3c0-3-2-4-7-4s-7 1-7 3.500c0 3 3 3.500 11 4.800C49 28.400 57 31 57 42c0 10-7 15-25 15S7 52 7 42v-4h17v3.500c0 3 2 4.500 8 4.500s8-1.500 8-4c0-3.200-3-3.800-11-5C16 35 8 32 8 21Z"/></svg>

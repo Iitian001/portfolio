@@ -1,17 +1,11 @@
 {
-  "rewrites": [
-    {
-      "source": "/((?!.*\\.[A-Za-z0-9]+$).*)",
-      "destination": "/index.html"
-    }
-  ],
   "redirects": [
     {
       "source": "/(.*)",
       "has": [
         {
           "type": "host",
-          "value": "(.*)\\.vercel\\.app"
+          "value": "(?!.*-git-).*\\.vercel\\.app"
         }
       ],
       "destination": "https://shreyashmishra.in/$1",
@@ -23,18 +17,33 @@
       "permanent": false
     },
     {
-      "source": "/project/bloom-chat",
-      "destination": "/projects",
+      "source": "/project/ui-artbloom",
+      "destination": "/#ui",
       "permanent": false
     },
     {
-      "source": "/project/n8n",
-      "destination": "/projects",
+      "source": "/project/local-dive",
+      "destination": "/#local-dive",
       "permanent": false
     },
     {
-      "source": "/project/shreyash-code",
-      "destination": "/projects",
+      "source": "/project/design-craft",
+      "destination": "/#design-craft",
+      "permanent": false
+    },
+    {
+      "source": "/project/:id",
+      "destination": "/#work",
+      "permanent": false
+    },
+    {
+      "source": "/projects",
+      "destination": "/#work",
+      "permanent": false
+    },
+    {
+      "source": "/certificates",
+      "destination": "/#certificates",
       "permanent": false
     }
   ],
