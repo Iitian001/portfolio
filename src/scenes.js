@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { FLOW, SHEET, SLABS, WORD, table } from './swarm.js';
 import { openSource } from './data/openSource.js';
 
-const media = import.meta.glob('./media/*.webp', { eager: true, query: '?url', import: 'default' });
+const media = import.meta.glob(['./media/*.webp', '!./media/wall-*', '!./media/t-daylight.webp', '!./media/t-slate.webp'], { eager: true, query: '?url', import: 'default' });
 const BIG = 'Unbounded, "Arial Black", sans-serif';
 export const PROMPTS = [['hero-306', 'An aerial shot of a crystal clear turquoise cenote in Tulum'], ['hero-266', 'A watercolor of a peaceful Japanese zen garden in autumn'], ['hero-296', 'A cyberpunk samurai with a glowing katana, 90s retro anime'], ['wall-222', ''], ['hero-29', 'Product photograph of a slim unbranded aluminium soda can']].filter((p) => p[1]);
 export const PAGES = [['sprig', 'Sprig'], ['assembly', 'Assembly'], ['the-descent', 'The Descent'], ['developer-room', 'Developer Room'], ['folio', 'Folio'], ['umbra', 'Umbra'], ['solstice', 'Solstice'], ['monolith-atelier', 'Monolith Atelier'], ['sillage', 'Sillage'], ['momentum', 'Momentum']];
@@ -34,7 +34,7 @@ export async function makeScenes(gl, GX, GY, onProgress) {
     const p = s.P.image.data, e = s.E.image.data, b = step * u, deep = Math.min(b * 1.5, 0.12), m = list.length * layers; for (let q = 0; q < N; q++) { const k = q * 4, a = list[Math.floor((q % m) / layers)] ?? [W / 2, Hh / 2], z = q % layers; p[k] = (a[0] - W / 2) * u; p[k + 1] = (a[1] - Hh / 2) * u; p[k + 2] = (z - (layers - 1) / 2) * deep; p[k + 3] = 0; e[k] = e[k + 1] = 0; e[k + 2] = q < m ? 0 : -1; e[k + 3] = 0; } s.P.needsUpdate = s.E.needsUpdate = true; Object.assign(s, { kind: WORD, dim: [b, b, deep], cell: [1, 1] });
   };
   const flow = (s, VW, VH, wide) => {
-    const C = new Float32Array(64 * 14 * 4), xs = wide ? -VW * 0.045 : VW * 0.2, ends = wide ? VW * 0.75 : VW * 0.8, counts = openSource.map((o) => o.pulls.length), trunkY = wide ? [VH * 0.2, -VH * 0.2] : [VH * 0.17, -VH * 0.2]; let id = 0; s.lines = []; const v = new THREE.Vector3();
+    const C = new Float32Array(64 * 14 * 4), xs = wide ? -VW * 0.045 : VW * 0.25, ends = wide ? VW * 0.75 : VW * 0.8, counts = openSource.map((o) => o.pulls.length), trunkY = wide ? [VH * 0.2, -VH * 0.2] : [VH * 0.17, -VH * 0.2]; let id = 0; s.lines = []; const v = new THREE.Vector3();
     counts.forEach((n, r) => { const rad = wide ? 0.34 : 0.2; for (let i = 0; i < n; i++, id++) { const y = s.rowY(id), join = wide ? VW * (0.1 + 0.2 * (i / n)) : VW * (0.33 + 0.1 * (i / n)), c = new THREE.CubicBezierCurve3(new THREE.Vector3(xs, y, 0), new THREE.Vector3(xs + (join - xs) * 0.75, y, 0.7 + (i % 3) * 0.35), new THREE.Vector3(join - VW * 0.02, trunkY[r] + (y - trunkY[r]) * 0.1, 0.9 - (i % 2) * 1.3), new THREE.Vector3(join + VW * 0.14, trunkY[r], 0)); s.lines.push(c); for (let k = 0; k < 64; k++) { c.getPoint(k / 63, v); C.set([v.x, v.y, v.z, wide ? 0.085 : 0.055], (id * 64 + k) * 4); } } const t = 12 + r; for (let k = 0; k < 64; k++) { const f = k / 63, x = (wide ? VW * 0.12 : VW * 0.3) + f * ends; C.set([x, trunkY[r] + Math.sin(f * 4 + r) * 0.16, Math.sin(f * 3) * 0.5, rad * Math.min(1, 0.25 + f * 3)], (t * 64 + k) * 4); } });
     s.curves = new THREE.DataTexture(C, 64, 14, THREE.RGBAFormat, THREE.FloatType); s.curves.needsUpdate = true; const p = s.P.image.data, e = s.E.image.data, R = (n) => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
     for (let q = 0; q < N; q++) { const k = q * 4, t = R(q + 0.3) < 0.5 ? 12 + (R(q + 0.9) < 0.5 ? 0 : 1) : Math.floor(R(q + 0.7) * 12); e.set([R(q), R(q + 0.2) * 6.283, t, Math.sqrt(R(q + 0.5))], k); p[k + 2] = 0; } s.P.needsUpdate = s.E.needsUpdate = true; const b = wide ? 0.062 : 0.045; Object.assign(s, { kind: FLOW, dim: [b, b, b], cell: [1, 1] });
@@ -55,16 +55,16 @@ export async function makeScenes(gl, GX, GY, onProgress) {
   mk('contact', { bg: '#ffc21a', text: '#0b0b0e', ink: '#111116', side: '#ff5a1f', feel: [0, 0, 0, 1], reach: 0.9, ripple: 0.4 });
   const order = Object.values(S);
 
-  const poster = (W, H, wide) => (mode) => (c, w, h) => {
+  const poster = (W, H, wide, top) => (mode) => (c, w, h) => {
     const k = w / W, tone = mode === 'h'; c.save(); c.scale(k, h / H); c.fillStyle = tone ? '#000' : S.top.bg; c.fillRect(0, 0, W, H); c.fillStyle = tone ? '#555' : '#0b0b0e'; c.textBaseline = 'alphabetic';
     const line = (t, y, high, m = 0.03) => { const s = fit(c, t, W * (1 - 2 * m)); c.font = `900 ${s}px ${BIG}`; const cap = s * 0.72; c.save(); c.translate(W * m, y); c.scale(1, high / cap); c.fillText(t, 0, 0); c.restore(); };
-    if (wide) { line('SHREYASH', H * 0.42, H * 0.3); line('MISHRA', H * 0.955, H * 0.36); } else { line('SHREY', H * 0.225, H * 0.135, 0.045); line('ASH', H * 0.385, H * 0.145, 0.045); line('MISHRA', H * 0.965, H * 0.115, 0.045); }
-    const ph = wide ? H * 0.965 : Math.min(H * 0.655, (W * 0.98) / (904 / 1400)), pw = ph * (904 / 1400), x = (W - pw) / 2, y = wide ? H * 0.035 : H * 0.84 - ph; if (tone) { const [t, q] = canvas(Math.ceil(pw * k), Math.ceil((ph * h) / H)); q.drawImage(img.me, 0, 0, t.width, t.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, t.width, t.height); c.drawImage(t, x, y, pw, ph); } else c.drawImage(img.me, x, y, pw, ph); c.restore();
+    if (wide) { line('SHREYASH', H * 0.42, H * (0.42 - top)); line('MISHRA', H * 0.955, H * 0.36); } else { line('SHREY', H * 0.225, H * 0.135, 0.045); line('ASH', H * 0.385, H * 0.145, 0.045); line('MISHRA', H * 0.915, H * 0.105, 0.045); }
+    const ph = wide ? H * 0.965 : Math.min(H * 0.61, (W * 0.98) / (904 / 1400)), pw = ph * (904 / 1400), x = (W - pw) / 2, y = wide ? H * 0.035 : H * 0.8 - ph; if (tone) { const [t, q] = canvas(Math.ceil(pw * k), Math.ceil((ph * h) / H)); q.drawImage(img.me, 0, 0, t.width, t.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, t.width, t.height); c.drawImage(t, x, y, pw, ph); } else c.drawImage(img.me, x, y, pw, ph); c.restore();
   };
   const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
   const layout = (VW, VH, px) => {
-    const wide = VW / VH > 1, A = wide ? { x: VW * 0.2, y: 0, w: VW * 0.53, h: VH * 0.84 } : { x: 0, y: VH * 0.17, w: VW * 0.9, h: VH * 0.5 }; S.area = A; S.wide = wide;
-    const W = wide ? 2048 : Math.round(2048 * (VW / VH)), H = Math.round(W / (VW / VH)), draw = poster(W, H, wide); S.top.atlas.t?.dispose?.(); S.top.atlas = atlas(1, 1, W / (small ? 0.8 : 1), H / (small ? 0.8 : 1), [draw('c')]); sheet(S.top, VW * 1.01, VH * 1.01, 0, 0, 0.7, draw('h'));
+    const wide = VW / VH > 1, A = wide ? { x: VW * 0.2, y: 0, w: VW * 0.53, h: VH * Math.min(0.84, 1 - 140 / px.h) } : { x: 0, y: VH * 0.17, w: VW * 0.9, h: VH * 0.5 }; S.area = A; S.wide = wide;
+    const W = wide ? 2048 : Math.round(2048 * (VW / VH)), H = Math.round(W / (VW / VH)), draw = poster(W, H, wide, Math.max(0.12, 58 / px.h)); S.top.atlas.t?.dispose?.(); S.top.atlas = atlas(1, 1, W / (small ? 0.8 : 1), H / (small ? 0.8 : 1), [draw('c')]); sheet(S.top, VW * 1.01, VH * 1.01, 0, 0, 0.7, draw('h'));
     const ah = Math.min(A.h * 1.04, (A.w * 3) / 2); sheet(S.work, (ah * 2) / 3, ah, A.x, A.y, 0.42);
     const uw = wide ? 3.8 : VW * 0.8; slabs(S.ui, 10, uw, uw * 0.625, 0.16, (c, w, h, n) => cover(c, img[`t-${PAGES[n][0]}`], 0, 0, w, h));
     // Local Dive: a wall with one big switch in it, and what the dark shows
