@@ -12,14 +12,14 @@ export function buildPost() {
         return (textureLod(t, (vec2(hx.x, hy.x) + .0) / s + .5 / s, l).rgb * gx.x + textureLod(t, vec2(hx.y, hy.x) / s + .5 / s, l).rgb * gx.y) * gy.x + (textureLod(t, vec2(hx.x, hy.y) / s + .5 / s, l).rgb * gx.x + textureLod(t, vec2(hx.y, hy.y) / s + .5 / s, l).rgb * gx.y) * gy.y; }
       float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + time) * 43758.5453); }
       void main(){
-        vec2 d = v - .5; float k = rush * .012; vec3 c = vec3(texture2D(t, v - d * k).r, texture2D(t, v).g, texture2D(t, v + d * k).b);
-        vec3 b = soft(v, 3.) * .3 + soft(v, 4.6) * .34 + soft(v, 6.2) * .36; c = c * .9 + b * .2;
-        c *= 1. - dot(d, d) * .55;
+        vec2 d = v - .5; float k = rush * .02; vec3 c = vec3(texture2D(t, v - d * k).r, texture2D(t, v).g, texture2D(t, v + d * k).b);
+        vec3 b = max(soft(v, 2.6) - .8, 0.) * .5 + max(soft(v, 4.2) - .7, 0.) * .5; c += b * .9;
+        c *= 1. - dot(d, d) * .22;
         // Colours that burn out go white, the way a camera sees neon
-        float m = max(c.r, max(c.g, c.b)), over = smoothstep(.9, 5., m); c = mix(c, vec3(m), over * .75);
-        vec3 h = max(vec3(0.), c - .62); c = min(c, vec3(.62)) + .38 * (1. - exp(-h / .38 * .9));
+        float m = max(c.r, max(c.g, c.b)), over = smoothstep(1.2, 6., m); c = mix(c, vec3(m), over * .75);
+        vec3 h = max(vec3(0.), c - .82); c = min(c, vec3(.82)) + .18 * (1. - exp(-h / .18));
         c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1. / 2.4)) - .055, step(.0031308, c));
-        gl_FragColor = vec4((c + (rnd(gl_FragCoord.xy) - .5) * .022) * fade, 1.);
+        gl_FragColor = vec4((c + (rnd(gl_FragCoord.xy) - .5) * .012) * fade, 1.);
       }`,
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), sc = new THREE.Scene(), cam = new THREE.Camera(); quad.frustumCulled = false; sc.add(quad);

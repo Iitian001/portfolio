@@ -1,6 +1,6 @@
 # shreyashmishra.in
 
-Portfolio of Shreyash Mishra as one walk through a building of light. Each of its eight rooms is shaped like a letter of the name, which the last view shows from above. Plain JavaScript, three.js and Lenis, built with Vite.
+Portfolio of Shreyash Mishra made of about 25,000 three-dimensional blocks. They start as a flat printed poster, answer the pointer, and fly apart to become every section of the page. Plain JavaScript, three.js and Lenis, built with Vite.
 
 ```bash
 npm install
@@ -13,12 +13,12 @@ npm run build
 | To change | Edit |
 | --- | --- |
 | Name, email, links | `src/data/site.js` |
-| Captions and project links | `index.html`, and the same facts in `src/data/projects.js` |
-| The camera's route | `src/path.js` (a test checks that it never touches a wall) |
-| What stands in the rooms | `src/exhibits.js` |
-| Walls, floor and reflections | `src/building.js` |
+| Text and project links | `index.html`, and the same facts in `src/data/projects.js` |
+| The poster, colours, and how each section feels under the pointer | `src/scenes.js` |
+| Block physics, light and shadows | `src/swarm.js` |
+| Scrolling, hovering, clicks and the contact form | `src/main.js` |
 | Merged pull requests, skills, certificates | `src/data` |
 
-The light is rendered once in Blender and stored in `src/light`. After changing the floor plan (`plan.py`) or what hangs where (`things.py`), render it again with a Python that has `bpy`, `numpy` and `Pillow`, from `tools/bake`: `python things.py`, `python bake.py 0,1,2,3,3o,4,5,6,7`, `python pack.py`. `bake.py` reads the pictures as PNG files from `tools/bake/tex`.
+Phones get 12,800 blocks, and the picture resolution drops by itself on slow devices. With reduced motion the blocks hold still. Without WebGL the page is plain text.
 
 Old addresses such as `/projects` redirect into the page; the list is in `vercel.json`.
