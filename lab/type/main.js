@@ -152,7 +152,7 @@ const cover = () => pinned.forEach((el) => { const r = el.getBoundingClientRect(
 const state = { time: 0, start: 0, y: scrollY, vel: 0 };
 const step = (dt) => {
   state.time += dt; const t = state.time, W = innerWidth, H = hero.firstElementChild.clientHeight, small = phone(), pad = Math.max(10, W * 0.014);
-  state.vel = lerp(state.vel, (scrollY - state.y) / Math.max(dt, 0.001), 0.25); state.y = scrollY; mouse.sx = lerp(mouse.sx, mouse.x / W - 0.5, 1 - Math.exp(-dt * 5)); mouse.sy = lerp(mouse.sy, mouse.y / H - 0.5, 1 - Math.exp(-dt * 5));
+  state.vel = lerp(state.vel, (scrollY - state.y) / Math.max(dt, 0.001), 0.25); state.y = scrollY; if (Math.abs(state.vel) > 30) mouse.at = -9; mouse.sx = lerp(mouse.sx, mouse.x / W - 0.5, 1 - Math.exp(-dt * 5)); mouse.sy = lerp(mouse.sy, mouse.y / H - 0.5, 1 - Math.exp(-dt * 5));
   const [hp, hv] = progress(hero);
   if (hv) {
     const q = clamp(hp), intro = reduced ? 1 : out(t / 1.5), gap2 = small ? 0 : Math.min(W * 0.36, H * 0.565), gap1 = small ? 0 : H * 0.3, h1 = small ? H * 0.16 : H * 0.38, h2 = small ? H * 0.16 : H * 0.42, y1 = small ? 64 : 62, y2 = small ? y1 + h1 + 10 : H - h2 - (small ? 0 : 76);
