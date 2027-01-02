@@ -15,11 +15,12 @@ const NotFoundPage = () => {
   return (
     <PageShell>
       <PageHero
-        title="Page Not Found"
-        subtitle={<>This page isn&rsquo;t in the sketchbook. Try the nav above &mdash; or head back home.</>}
+        eyebrow="Error 404"
+        title="Page not found"
+        subtitle={<>Nothing lives at this address. Try the navigation above, or head back home.</>}
       >
         <Link to="/" className="sketch-btn sketch-detail-back">
-          <ArrowLeft size={20} /> Back Home
+          <ArrowLeft size={18} /> Back home
         </Link>
       </PageHero>
     </PageShell>

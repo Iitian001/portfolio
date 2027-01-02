@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { projects, getProject, stackOf } from '../src/data/projects';
 import { certificates } from '../src/data/certificates';
 import { skills } from '../src/data/skills';
+import { site } from '../src/data/site';
 
 describe('getProject', () => {
   it('finds a project by id', () => {
@@ -107,7 +108,8 @@ describe('images exist on disk', () => {
   const paths = [
     ...projects.map((project) => project.image),
     ...certificates.map((cert) => cert.image),
-    '/sketch-avatar.webp', // the hero portrait, and the Person schema's image
+    site.portrait, // the hero portrait, and the Person schema's image
+    site.portraitSmall,
     '/social-card.jpg',
     '/favicon.ico',
     '/favicon.svg',

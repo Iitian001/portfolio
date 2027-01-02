@@ -50,10 +50,9 @@ describe('vercel.json SPA rewrite', () => {
     '/sitemap.xml',
     '/assets/index-B92_42ZL.js',
     '/assets/index-RCmFcohA.css',
-    '/fonts/caveat-latin.woff2',
-    '/fonts/kalam-400-latin.woff2',
+    '/assets/geist-latin-wght-normal-Dm3htQBi.woff2',
     '/projects/bloom-chat.webp',
-    '/sketch-avatar.webp',
+    '/portrait.webp',
   ])('leaves %s to the filesystem', (path) => {
     expect(rewrites(path)).toBe(false);
   });

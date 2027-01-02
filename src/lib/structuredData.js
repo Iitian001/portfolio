@@ -32,7 +32,7 @@ export const personSchema = () => ({
   name: site.fullName,
   alternateName: site.name,
   url: `${site.url}/`,
-  image: absolute('/sketch-avatar.webp'),
+  image: absolute(site.portrait),
   jobTitle: site.role,
   email: `mailto:${site.email}`,
   address: { '@type': 'PostalAddress', addressCountry: site.location },

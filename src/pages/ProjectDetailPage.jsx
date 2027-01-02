@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { FaGithub } from 'react-icons/fa';
-import { getProject, stackOf } from '../data/projects';
+import { getProject, liveOf, sourceLabelOf, sourceOf, stackOf } from '../data/projects';
 import PageShell from '../components/PageShell';
 import PageHero from '../components/PageHero';
 import JsonLd from '../components/JsonLd';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { inline } from '../lib/inline';
 import { graph, projectSchema, breadcrumbSchema } from '../lib/structuredData';
 
 /**
@@ -43,11 +44,12 @@ const ProjectDetailPage = () => {
     return (
       <PageShell>
         <PageHero
-          title="Project Not Found"
+          eyebrow="Work"
+          title="Project not found"
           subtitle={<>There's no project called &ldquo;{id}&rdquo; here.</>}
         >
-          <Link to="/projects" className="sketch-btn sketch-detail-back">
-            <ArrowLeft size={20} /> Back to Projects
+          <Link to="/projects" className="sketch-btn sketch-btn--quiet sketch-detail-back">
+            <ArrowLeft size={18} /> Back to work
           </Link>
         </PageHero>
       </PageShell>
@@ -57,7 +59,9 @@ const ProjectDetailPage = () => {
   const stack = stackOf(project);
   // Role and year share one line, joined only when both exist, so a project with
   // just a year does not render a stray separator.
-  const meta = [project.role, project.year].filter(Boolean).join(' · ');
+  const source = sourceOf(project);
+  const live = liveOf(project);
+  const meta = [project.role, project.year, sourceLabelOf(project)].filter(Boolean).join(' · ');
 
   return (
     <PageShell>
@@ -72,15 +76,17 @@ const ProjectDetailPage = () => {
         )}
       />
 
-      <Link to="/projects" className="sketch-btn sketch-detail-back sketch-enter">
-        <ArrowLeft size={20} /> Back to Projects
+      <Link to="/projects" className="sketch-link sketch-detail-back sketch-enter">
+        <ArrowLeft size={16} aria-hidden="true" /> All work
       </Link>
 
       {/* The card itself does not fade in: it holds this page's largest image,
           and an element that starts transparent is not eligible for the
           Largest Contentful Paint until it is visible. Its children animate
           instead, and the title only slides. */}
-      <article className="sketch-box sketch-detail-card">
+      <article className="sketch-detail-card">
+        <p className="sketch-eyebrow sketch-enter">{project.tech}</p>
+
         <h1 className="sketch-detail-title sketch-enter sketch-enter--slide">{project.title}</h1>
 
         {meta && <p className="sketch-detail-meta sketch-enter sketch-enter--2">{meta}</p>}
@@ -93,7 +99,10 @@ const ProjectDetailPage = () => {
           ))}
         </ul>
 
-        <div className="sketch-project-img-wrap sketch-detail-img-wrap">
+        <div
+          className="sketch-project-img-wrap sketch-detail-img-wrap"
+          style={{ aspectRatio: `${project.width} / ${project.height}` }}
+        >
           {imgError ? (
             <div className="sketch-img-placeholder">{project.title}</div>
           ) : (
@@ -117,7 +126,7 @@ const ProjectDetailPage = () => {
             <h2 className="sketch-case-title">What's in it</h2>
             <ul className="sketch-highlights">
               {project.highlights.map((item) => (
-                <li key={item}>{item}</li>
+                <li key={item}>{inline(item)}</li>
               ))}
             </ul>
           </section>
@@ -127,13 +136,23 @@ const ProjectDetailPage = () => {
         <CaseSection title="The approach" body={project.approach} delay={5} />
         <CaseSection title="The outcome" body={project.outcome} delay={5} />
 
-        <a href={project.link} target="_blank" rel="noreferrer" className="sketch-btn sketch-detail-cta sketch-enter sketch-enter--6">
-          {project.linkType === 'github' ? (
-            <>View on GitHub <FaGithub size={22} /></>
-          ) : (
-            <>Visit Live Site <ArrowRight size={22} /></>
+        <div className="sketch-detail-cta sketch-enter sketch-enter--6">
+          {live && (
+            <a href={live} target="_blank" rel="noreferrer" className="sketch-btn">
+              Visit live site <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
           )}
-        </a>
+          {source && (
+            <a
+              href={source}
+              target="_blank"
+              rel="noreferrer"
+              className={live ? 'sketch-btn sketch-btn--quiet' : 'sketch-btn'}
+            >
+              <FaGithub size={18} aria-hidden="true" /> View source on GitHub
+            </a>
+          )}
+        </div>
       </article>
     </PageShell>
   );

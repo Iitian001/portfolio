@@ -1,0 +1,87 @@
+<!doctype html>
+<!--
+  Source for the three generated images in public/:
+
+    ?plate=social       1200x630   public/social-card.jpg
+    ?plate=keyframe     1280x800   public/projects/keyframe-studio.webp
+    ?plate=bloom-stock  1280x800   public/projects/bloom-stock.webp
+
+  Two of the projects have no screen to photograph (one is a plugin, one is an
+  engine with no interface), so their plates are set in type instead of being
+  faked as screenshots.
+
+  To regenerate one: open this file in a browser from a checkout with
+  node_modules installed, size the viewport to the plate, and take a screenshot.
+  The tokens below are copied from src/styles/sketchbook.css.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Instrument Serif'; src: url('../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url('../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2') format('woff2'); }
+  @font-face { font-family: 'Geist'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations'); }
+  @font-face { font-family: 'Geist Mono'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations'); }
+
+  :root { --paper: #faf8f5; --surface: #f1ece3; --ink: #141a2a; --ink-light: #565c6b; --accent: #a4461e; --line: rgba(20, 26, 42, 0.32); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Geist', sans-serif; }
+  .plate { display: none; overflow: hidden; }
+  .plate.on { display: grid; }
+  .mono { font-family: 'Geist Mono', monospace; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-light); }
+  .mono b { font-weight: 400; color: var(--accent); }
+  .serif { font-family: 'Instrument Serif', serif; letter-spacing: -0.02em; line-height: 0.98; }
+  em { color: var(--accent); }
+
+  /* Project plates */
+  .cover { width: 1280px; height: 800px; padding: 64px 72px; background: var(--surface); grid-template-rows: auto 1fr auto; }
+  .cover h1 { align-self: center; font-weight: 400; font-size: 168px; }
+  .cover ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 28px; padding: 28px 0 0; list-style: none; border-top: 1px solid var(--line); }
+  .cover li { font-family: 'Geist Mono', monospace; font-size: 18px; color: var(--ink); }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding-top: 28px; border-top: 1px solid var(--line); font-family: 'Geist Mono', monospace; font-size: 18px; }
+  .flow i { font-style: normal; color: var(--accent); }
+
+  /* Social card */
+  .social { width: 1200px; height: 630px; grid-template-columns: 1fr 380px; }
+  .social .words { display: grid; grid-template-rows: auto 1fr auto; padding: 56px 40px 56px 64px; }
+  .social h1 { align-self: center; font-weight: 400; font-size: 76px; line-height: 1.02; }
+  .social .photo { position: relative; background: var(--surface); }
+  .social img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+</style>
+</head>
+<body>
+  <section class="plate cover" data-plate="keyframe">
+    <p class="mono">Keyframe Studio <b>/</b> Claude Code plugin <b>/</b> MIT</p>
+    <h1 class="serif">Direction <em>first.</em></h1>
+    <ul>
+      <li>creative-director</li><li>music-maker</li><li>video-creator</li><li>video-editor</li>
+      <li>sound-designer</li><li>voice-over</li><li>audio-editor</li><li>graphic-designer</li>
+      <li>motion-designer</li><li>cinematic-3d</li><li>award-website</li>
+    </ul>
+  </section>
+
+  <section class="plate cover" data-plate="bloom-stock">
+    <p class="mono">Bloom Stock <b>/</b> Intraday quant engine <b>/</b> NSE <b>/</b> Paper trading</p>
+    <h1 class="serif">Signal, then <em>risk.</em></h1>
+    <p class="flow">
+      <span>Ticks</span><i>&rarr;</i><span>CandleBuilder</span><i>&rarr;</i><span>IndicatorHub</span><i>&rarr;</i>
+      <span>RegimeModel</span><i>&rarr;</i><span>StrategyRouter</span><i>&rarr;</i><span>RiskEngine</span><i>&rarr;</i>
+      <span>PaperBroker</span><i>&rarr;</i><span>Ledger</span>
+    </p>
+  </section>
+
+  <section class="plate social" data-plate="social">
+    <div class="words">
+      <p class="mono">Shreyash Mishra <b>/</b> Full Stack Developer &amp; AI Engineer</p>
+      <h1 class="serif">I build AI products, and fix the <em>open-source</em> tools beneath them.</h1>
+      <p class="mono">shreyashmishra.in</p>
+    </div>
+    <div class="photo"><img src="../public/portrait.webp" alt="" /></div>
+  </section>
+
+  <script>
+    const wanted = new URLSearchParams(location.search).get('plate') || 'social';
+    document.querySelector(`[data-plate="${wanted}"]`)?.classList.add('on');
+  </script>
+</body>
+</html>

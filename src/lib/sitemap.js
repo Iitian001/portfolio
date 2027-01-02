@@ -17,6 +17,7 @@ import { site } from '../data/site';
 export const sitemapRoutes = () => [
   { path: '/', priority: '1.0' },
   { path: '/projects', priority: '0.8' },
+  { path: '/open-source', priority: '0.8' },
   { path: '/certificates', priority: '0.6' },
   ...projects.map((project) => ({ path: `/project/${project.id}`, priority: '0.5' })),
 ];

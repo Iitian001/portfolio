@@ -29,8 +29,8 @@ describe('sitemap', () => {
     }
   });
 
-  it('lists the three static routes', () => {
-    for (const path of ['/', '/projects', '/certificates']) {
+  it('lists the four static routes', () => {
+    for (const path of ['/', '/projects', '/open-source', '/certificates']) {
       expect(xml).toContain(`<loc>${site.url}${path}</loc>`);
     }
   });

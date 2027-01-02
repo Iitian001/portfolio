@@ -100,8 +100,9 @@ const CertificatesPage = () => {
       />
 
       <PageHero
+        eyebrow={`Certificates / ${certificates.length} earned`}
         title="Certifications"
-        subtitle="Credentials and certifications I've earned along the way"
+        subtitle="Courses and professional tracks in AI engineering, data engineering and machine learning. Select one to read it full size."
       />
 
       <div className="sketch-certs-grid" id="certificates">
